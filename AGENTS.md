@@ -99,6 +99,7 @@ to a diagnostic script instead.)
 - **HA / DR / SLA questions** → `documentdb-high-availability`
 - **TLS / RBAC / encryption / networking** → `documentdb-security`
 - **Observability / alerts / slow queries log** → `documentdb-monitoring`
+- **Application authoring with separately authorized, relevant live verification on a confirmed target** → [permission-aware MCP verification](skills/mcp-setup/authoring-verification.md); otherwise continue static authoring with zero MCP calls.
 
 ## Cross-tool compatibility
 

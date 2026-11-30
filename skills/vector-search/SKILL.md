@@ -24,3 +24,10 @@ Similarity options: `COS` (cosine), `L2` (Euclidean), `IP` (inner product).
 - [vector-product-quantization](vector-product-quantization.md) — Shrink high-dimensional vectors (up to 16,000 dims) while preserving recall.
 - [vector-half-precision](vector-half-precision.md) — Halve vector memory with fp16 indexing and minimal recall loss.
 - [vector-normalize-embeddings](vector-normalize-embeddings.md) — Normalize embeddings when using cosine similarity; store model + dimensions alongside vectors.
+
+## Optional live verification
+
+For separately authorized, relevant live checks on a confirmed target, follow
+[permission-aware MCP verification](../mcp-setup/authoring-verification.md).
+Author-only/offline work makes zero MCP calls; a denial is not permission to
+switch tools or profiles.

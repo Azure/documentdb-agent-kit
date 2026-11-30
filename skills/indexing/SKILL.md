@@ -29,3 +29,10 @@ Azure DocumentDB supports the standard MongoDB index types. Only `_id` is create
 - [index-pattern-cookbook](index-pattern-cookbook.md) — Query-pattern → index-shape cookbook
   (equality+sort, multi-equality, selectivity ordering, $eq + $in mix, range+sort,
   equality+range, hybrid, partial index for large arrays).
+
+## Optional live verification
+
+For separately authorized, relevant live checks on a confirmed target, follow
+[permission-aware MCP verification](../mcp-setup/authoring-verification.md).
+Author-only/offline work makes zero MCP calls; a denial is not permission to
+switch tools or profiles.
