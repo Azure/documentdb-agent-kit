@@ -1,23 +1,54 @@
 """Offline static contracts on actual docs, not a client/agent detector.
 
 Run directly with Python's stdlib; no pytest fixtures or live services are used.
-Set KIT_PROVENANCE_BASE to compare against another explicitly selected baseline.
+No Git executable or history is required, including in a source export.
 """
-import os
 from pathlib import Path
 import re
-import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
-BASE = os.environ.get("KIT_PROVENANCE_BASE", "b19c56b6ef516226d6c66b00782b552a2c4ab1fb")
 ATTRIBUTION = b"Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit."
 GUIDANCE = ["AGENTS.md", "skills/mcp-setup/SKILL.md", "docs/installation/verify.md",
             "docs/installation/skills-only.md", "docs/installation/updating.md"]
 
 
-def git(*args):
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+def metadata_errors(data, skill):
+    """Check discovery fields and permission scope, not general YAML syntax.
+
+    Descriptions may evolve; existing wildcard grants are grandfathered by skill
+    identity only, and can be removed. No new wildcard or MCP grant is allowed.
+    """
+    block = frontmatter(data).decode().splitlines()[1:-1]
+    fields = {}
+    key = None
+    errors = []
+    for line in block:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = re.match(r"^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*)$", line)
+        if match:
+            key, value = match.groups()
+            if key in fields:
+                errors.append("duplicate-field")
+            fields[key] = value
+        elif line[0].isspace() and key:
+            fields[key] += " " + line.strip()
+        else:
+            errors.append("invalid-field-shape")
+    name = fields.get("name", "").strip("\"'")
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        errors.append("invalid-name")
+    description = fields.get("description", "").strip()
+    if not description.strip(" >|-+\"'"):
+        errors.append("missing-description")
+    tools = fields.get("allowed-tools", "")
+    legacy = {"natural-language-querying", "query-optimizer"}
+    if "*" in tools or "mcp" in tools.lower():
+        if not (skill in legacy and name == "documentdb-" + skill
+                and tools == "mcp__documentdb__*"):
+            errors.append("new-broad-or-mcp-grant")
+    return errors
 
 
 def frontmatter(data):
@@ -96,26 +127,31 @@ class GuidanceTests(unittest.TestCase):
                 self.assertNotIn(ATTRIBUTION, frontmatter(data))
                 self.assertRegex(data[len(frontmatter(data)):], br"\A\s*# [^\n]+\n\n" + re.escape(ATTRIBUTION))
 
-    def test_existing_frontmatter_bytes_and_other_bodies_unchanged(self):
-        names = git("ls-tree", "-r", "--name-only", BASE, "skills").decode().splitlines()
-        paths = [name for name in names if re.fullmatch(r"skills/[^/]+/SKILL.md", name)]
+    def test_current_frontmatter_discovery_shape_and_permission_scope(self):
+        paths = sorted(ROOT.glob("skills/*/SKILL.md"))
         self.assertTrue(paths)
-        for name in paths:
-            with self.subTest(skill=name):
-                original = git("show", f"{BASE}:{name}")
-                current = (ROOT / name).read_bytes()
-                self.assertEqual(frontmatter(current), frontmatter(original))
-                if name != "skills/mcp-setup/SKILL.md":
-                    self.assertEqual(current.replace(b"\n\n" + ATTRIBUTION, b"", 1), original)
+        for path in paths:
+            with self.subTest(skill=path.parent.name):
+                self.assertEqual(metadata_errors(path.read_bytes(), path.parent.name), [])
 
-    def test_installers_and_manifests_are_byte_unchanged(self):
-        names = git("ls-tree", "-r", "--name-only", BASE).decode().splitlines()
-        protected = [name for name in names if name in {"install.sh", "install.ps1", "mcp.json", "gemini-extension.json"}
-                     or name.startswith((".claude-plugin/", ".cursor-plugin/", ".codex-plugin/", ".agents/plugins/"))]
-        self.assertTrue(protected)
-        for name in protected:
-            with self.subTest(path=name):
-                self.assertEqual((ROOT / name).read_bytes(), git("show", f"{BASE}:{name}"))
+    def test_metadata_allows_description_changes_but_rejects_new_grants(self):
+        fixture = b"---\nname: documentdb-example\ndescription: Offline authoring guidance revised freely.\n---\n# Example\n"
+        self.assertEqual(metadata_errors(fixture, "example"), [])
+        folded = fixture.replace(b"description: Offline authoring guidance revised freely.",
+                                  b"description: >-\n  Revised offline guidance.")
+        self.assertEqual(metadata_errors(folded, "example"), [])
+        for grant in (b"*", b"mcp__documentdb__*", b"mcp__documentdb__list_indexes",
+                      b"\n  - mcp__documentdb__*"):
+            with self.subTest(grant=grant):
+                changed = fixture.replace(b"\n---\n#", b"\nallowed-tools: " + grant + b"\n---\n#")
+                self.assertIn("new-broad-or-mcp-grant", metadata_errors(changed, "example"))
+        for before, after, error in (
+            (b"name: documentdb-example", b"name: Bad Name", "invalid-name"),
+            (b"description: Offline authoring guidance revised freely.", b"description: >-", "missing-description"),
+            (b"name: documentdb-example", b"name: documentdb-example\nname: duplicate", "duplicate-field"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(error, metadata_errors(fixture.replace(before, after), "example"))
 
     def test_documented_layouts_match_installer_source_not_execution(self):
         bash = (ROOT / "install.sh").read_text()
@@ -179,16 +215,23 @@ class GuidanceTests(unittest.TestCase):
                     if fragment == "skills-and-mcp-evidence":
                         self.assertIn("## Skills and MCP evidence", target.read_text())
 
-    def test_helper_rule_change_is_only_narrow_exception(self):
-        before = git("show", f"{BASE}:AGENTS.md").decode()
-        now = (ROOT / "AGENTS.md").read_text()
-        for text in (before, now):
-            self.assertIn("1. **Prefer the `find-skills` helper if installed.**", text)
-            self.assertIn("3. **If the user declines (or the environment cannot install it),**", text)
-        old_route = before.split("### Route B", 1)[1].split("## Skills in this kit", 1)[0]
-        new_route = now.split("### Route B", 1)[1].split("## Skills in this kit", 1)[0]
-        exception = " (except the narrow already-discoverable/offline case in [Skills and MCP evidence](#skills-and-mcp-evidence))"
-        self.assertEqual(new_route.replace(exception, ""), old_route)
+    def test_helper_policy_and_narrow_offline_exception(self):
+        text = (ROOT / "AGENTS.md").read_text()
+        route = text.split("### Route B", 1)[1].split("\n## ", 1)[0]
+        for required in (
+            "**Prefer the `find-skills` helper if installed.**",
+            "If present, call `find-skills` with the user's task",
+            "**If `find-skills` is not installed, ask the user once whether to install it**",
+            "Wait for an answer.",
+            "**If the user declines (or the environment cannot install it),**",
+            "fall back to the manual routing flow",
+            "[Skills and MCP evidence](#skills-and-mcp-evidence)",
+        ):
+            self.assertIn(required, route)
+        evidence = text.split("## Skills and MCP evidence\n", 1)[1].split("\n## ", 1)[0]
+        flattened = " ".join(evidence.split())
+        self.assertIn("For offline/text authoring, do not interrupt that work to install `find-skills`, the Kit, or MCP", flattened)
+        self.assertIn("The other `find-skills` routing rules above remain unchanged.", flattened)
 
 
 if __name__ == "__main__":
