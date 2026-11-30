@@ -78,14 +78,10 @@ Choose the intended endpoint and authentication mode before configuring a client
   first entry, another auth mode, or a synthesized hostname. Inspect the returned
   metadata and the portal's authentication section rather than guessing from
   the host suffix.
-- Preserve the returned URI's TLS and retry settings as the starting baseline;
-  service-issued examples use `retrywrites=false`. Confirm current support for
-  the target deployment before changing retry behavior. A successful connection
-  does not establish retry eligibility or safe replay of an ambiguous write.
-  The [Mongoose tutorial's caveat](https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#why-keep-retrywritesfalse)
-  says its false-valued sample is not a platform requirement to disable retries;
-  it does not establish managed deduplication guarantees. Pool/timeout tuning
-  below still depends on the workload.
+- Preserve the returned URI's TLS and retry settings; these examples keep
+  `retrywrites=false`. A successful connection does not establish safe
+  application-level replay of an ambiguous write. Pool/timeout tuning below
+  still depends on the workload.
 
 ### TLS Is Required
 

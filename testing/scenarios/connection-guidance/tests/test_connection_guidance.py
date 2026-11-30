@@ -3,6 +3,7 @@
 Run without dependencies: python3 <this-file>. Also discovered by pytest.
 """
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -20,11 +21,8 @@ REQUIRED = (
     "Require exactly one matching entry for the intended endpoint/authentication mode",
     "If it is missing or duplicated, stop and ask",
     "do not fall back to the first entry, another auth mode, or a synthesized hostname",
-    "Preserve the returned URI's TLS and retry settings as the starting baseline",
-    "Confirm current support for the target deployment before changing retry behavior",
-    "A successful connection does not establish retry eligibility or safe replay",
-    "false-valued sample is not a platform requirement to disable retries",
-    "does not establish managed deduplication guarantees",
+    "Preserve the returned URI's TLS and retry settings; these examples keep `retrywrites=false`",
+    "A successful connection does not establish safe application-level replay of an ambiguous write",
     "Pool/timeout tuning below still depends on the workload",
     "Keep certificate and hostname verification enabled; do not bypass validation",
     "**Native authentication (`SCRAM-SHA-256`):**",
@@ -53,6 +51,22 @@ RETRIEVAL = (
 )
 
 
+# Scope these editorial guards to the URI-selection paragraph. TLS requirements
+# and unrelated retry guidance elsewhere in the skill are not this contract.
+UNSUPPORTED_CLAIMS = (
+    r"\b(?:requires?|required|mandatory|must|unsupported|not supported)\b",
+    r"\b(?:optional|optionality|not a (?:platform|service) requirement)\b",
+    r"\b(?:harmless|ignored|ignores?|safe to enable)\b",
+    r"\b(?:causes?|fails?|errors?|rejects?)\b",
+    r"\b(?:retry eligibility|deduplication)\b",
+    r"tutorial-nodejs-mongoose|why-keep-retrywritesfalse",
+)
+
+
+def fenced_examples(text):
+    return re.findall(r"```[^\n]*\n(.*?)```", text, flags=re.DOTALL)
+
+
 def normalize(text):
     return " ".join(text.split())
 
@@ -62,6 +76,16 @@ def contract_errors(connection, deployment):
     retrieval = deployment.partition("## Step 8 — retrieve the connection string")[2].partition("## Step 9")[0]
     errors = [clause for clause in REQUIRED if clause not in normalize(section)]
     errors += [clause for clause in RETRIEVAL if clause not in normalize(retrieval)]
+    sample_paragraph = normalize(section.partition("- Preserve the returned URI's")[2].partition("### TLS Is Required")[0])
+    errors += [f"unsupported retry claim: {pattern}" for pattern in UNSUPPORTED_CLAIMS
+               if re.search(pattern, sample_paragraph, flags=re.IGNORECASE)]
+    # Independently guard the executable examples: keeping a prose mention of
+    # false must not mask a deleted option or a false-to-true code regression.
+    for label, text, expected in (("connection", connection, 3), ("deployment", retrieval, 1)):
+        settings = re.findall(r"\bretrywrites\s*[:=]\s*(true|false)\b",
+                              "\n".join(fenced_examples(text)), flags=re.IGNORECASE)
+        if settings != ["false"] * expected:
+            errors.append(f"{label}: preserve {expected} explicit false-valued example settings")
     return errors
 
 
@@ -90,7 +114,7 @@ class TestConnectionGuidance(unittest.TestCase):
             ("not its array position", "using its array position"),
             ("stop and ask", "choose the first entry"),
             ("do not bypass validation", "disable certificate validation"),
-            ("does not establish retry eligibility", "establishes retry eligibility"),
+            ("does not establish safe", "establishes safe"),
             ("Never print completed URIs", "Print completed URIs"),
             ("Do not pass a SCRAM", "Pass a SCRAM"),
         )
@@ -98,6 +122,41 @@ class TestConnectionGuidance(unittest.TestCase):
             with self.subTest(mutation=old):
                 self.assertIn(old, self.connection)
                 self.assertTrue(contract_errors(self.connection.replace(old, new), self.deployment))
+
+    def test_false_example_settings_cannot_be_removed_or_enabled(self):
+        for label, source in (("connection", self.connection), ("deployment", self.deployment)):
+            count = 0
+            for fence in re.finditer(r"```[^\n]*\n(.*?)```", source, flags=re.DOTALL):
+                for setting in re.finditer(r"\bretrywrites\s*[:=]\s*false\b", fence[1], flags=re.IGNORECASE):
+                    count += 1
+                    start, end = fence.start(1) + setting.start(), fence.start(1) + setting.end()
+                    for replacement in ("", setting[0].replace("false", "true")):
+                        with self.subTest(source=label, setting=count, replacement=replacement):
+                            changed = source[:start] + replacement + source[end:]
+                            connection, deployment = ((changed, self.deployment) if label == "connection"
+                                                      else (self.connection, changed))
+                            self.assertTrue(contract_errors(connection, deployment))
+            self.assertEqual(count, 3 if label == "connection" else 1)
+
+    def test_added_service_claims_fail_even_with_required_guidance_intact(self):
+        claims = (
+            "Azure DocumentDB requires retryWrites=false.",
+            "retryWrites=false is mandatory for every connection.",
+            "Retryable writes are unsupported by the service.",
+            "The false-valued sample is not a platform requirement to disable retries.",
+            "retryWrites=false is not a service requirement.",
+            "The setting is optional for Azure DocumentDB.",
+            "retryWrites=true is harmless.",
+            "The service ignores retryWrites=true.",
+            "retryWrites=true causes a connection error.",
+            "A successful connection proves retry eligibility and deduplication.",
+            "See https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#why-keep-retrywritesfalse.",
+        )
+        for claim in claims:
+            with self.subTest(claim=claim):
+                modified = self.connection.replace("### TLS Is Required", claim + "\n\n### TLS Is Required", 1)
+                self.assertTrue(any(error.startswith("unsupported retry claim:")
+                                    for error in contract_errors(modified, self.deployment)))
 
     def test_canonical_local_links_resolve(self):
         self.assertIn("### Select a Service-Returned URI", self.connection)
