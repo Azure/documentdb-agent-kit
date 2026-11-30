@@ -1,5 +1,13 @@
 # Updating the kit
 
+Before proposing an update, check the [current-client evidence](verify.md).
+Missing attribution/version metadata in older skills means version unknown, not
+missing Kit or a required update. Report partial/mixed revisions without choosing
+one file's revision for the entire install. If relevant discoverable skills meet
+the task, do not recommend an update. Run refresh commands only after the user
+explicitly requests or chooses an update; do not rewrite configuration to detect
+presence. For skills-only installs, keep the skills-only path below (no MCP setup).
+
 New skills, rule fixes, and MCP-server updates are released on `main`. Installs do **not** auto-update — each install path has its own refresh command. Run these when you want to pull in new features or fixes:
 
 | Install path | Update command |

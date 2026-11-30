@@ -6,6 +6,8 @@ license: MIT
 
 # Driver Best Practices — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 MongoDB driver usage patterns that apply across Node.js, Python, Java, Go, and .NET. For in-depth pool-size / timeout / retry tuning, see the `documentdb-connection` skill.
 
 ## Rules

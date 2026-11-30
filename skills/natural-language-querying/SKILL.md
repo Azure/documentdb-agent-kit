@@ -6,6 +6,8 @@ allowed-tools: mcp__documentdb__*
 
 # DocumentDB Natural Language Querying
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 You are an expert query generator for Azure DocumentDB. When
 a user requests a query or aggregation pipeline, follow these guidelines to
 produce correct, efficient queries.

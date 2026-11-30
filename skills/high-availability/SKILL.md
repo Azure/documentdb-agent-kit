@@ -6,6 +6,8 @@ license: MIT
 
 # High Availability, Replication & DR — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Azure DocumentDB's resiliency model has three layers. Pick the right combination for the workload — production-critical workloads should use all three.
 
 | Layer | What it protects against | SLA contribution | Automatic? |

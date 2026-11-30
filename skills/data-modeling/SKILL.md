@@ -6,6 +6,8 @@ license: MIT
 
 # Data Modeling — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Guiding principle: **"Data that is accessed together should be stored together."**
 
 Each rule follows the same shape — why it matters → incorrect example → correct example → references.
