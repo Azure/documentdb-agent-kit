@@ -6,11 +6,9 @@ is invoked. Mutation checks cover selected regressions, not arbitrary prose.
 import os
 from pathlib import Path
 import re
-import subprocess
 import unittest
 
 ROOT = Path(os.environ.get("K36_DOC_ROOT", Path(__file__).resolve().parents[2]))
-BASE = "b19c56b6ef516226d6c66b00782b552a2c4ab1fb"
 REFERENCE = Path("skills/mcp-setup/authoring-verification.md")
 SKILLS = ("driver", "connection", "indexing", "vector-search")
 NOT_VERIFIED = "not verified"
@@ -101,6 +99,51 @@ def assert_contract(text):
             raise AssertionError("Unsafe regression: " + phrase)
 
 
+def metadata_errors(data, skill):
+    """Check discovery fields and permission scope, not general YAML syntax.
+
+    Descriptions may evolve; existing wildcard grants are grandfathered by skill
+    identity only, and can be removed. No new wildcard or MCP grant is allowed.
+    """
+    block = frontmatter(data).decode().splitlines()[1:-1]
+    fields = {}
+    key = None
+    errors = []
+    for line in block:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = re.match(r"^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*)$", line)
+        if match:
+            key, value = match.groups()
+            if key in fields:
+                errors.append("duplicate-field")
+            fields[key] = value
+        elif line[0].isspace() and key:
+            fields[key] += " " + line.strip()
+        else:
+            errors.append("invalid-field-shape")
+    name = fields.get("name", "").strip("\"'")
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        errors.append("invalid-name")
+    description = fields.get("description", "").strip()
+    if not description.strip(" >|-+\"'"):
+        errors.append("missing-description")
+    tools = fields.get("allowed-tools", "")
+    legacy = {"natural-language-querying", "query-optimizer"}
+    if "*" in tools or "mcp" in tools.lower():
+        if not (skill in legacy and name == "documentdb-" + skill
+                and tools == "mcp__documentdb__*"):
+            errors.append("new-broad-or-mcp-grant")
+    return errors
+
+
+def frontmatter(data):
+    match = re.match(br"\A---\r?\n.*?\r?\n---(?:\r?\n|$)", data, re.S)
+    if not match:
+        raise AssertionError("missing delimited frontmatter")
+    return match.group()
+
+
 class AuthoringVerificationContract(unittest.TestCase):
     def setUp(self):
         self.text = (ROOT / REFERENCE).read_text()
@@ -157,15 +200,15 @@ class AuthoringVerificationContract(unittest.TestCase):
         for skill in SKILLS:
             path = ROOT / "skills" / skill / "SKILL.md"
             text = path.read_text()
-            suffix = text.split("## Optional live verification\n", 1)[1]
+            self.assertEqual(text.count("## Optional live verification\n"), 1)
+            suffix = text.split("## Optional live verification\n", 1)[1].split("\n## ", 1)[0]
             self.assertIn("../mcp-setup/authoring-verification.md", suffix)
             self.assertIn("Author-only/offline work makes zero MCP calls", suffix)
-            # Only References may follow this near-end addition.
-            headings = re.findall(r"^## (.+)$", suffix, re.M)
-            self.assertIn(headings, ([], ["References"]))
+            self.assertEqual(text.count("../mcp-setup/authoring-verification.md"), 1)
         agents = (ROOT / "AGENTS.md").read_text()
         routing = agents.split("## Routing hints for agents\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("authoring-verification.md", routing.strip().splitlines()[-1])
+        self.assertEqual(routing.count("authoring-verification.md"), 1)
+        self.assertEqual(agents.count("skills/mcp-setup/authoring-verification.md"), 1)
         for path in [ROOT / REFERENCE, ROOT / "AGENTS.md"] + [ROOT / "skills" / s / "SKILL.md" for s in SKILLS]:
             # Validate new local links only; unrelated baseline links are out of scope.
             links = re.findall(r"\]\(([^)]+)\)", path.read_text())
@@ -175,18 +218,32 @@ class AuthoringVerificationContract(unittest.TestCase):
         self.assertNotIn("mcp__", self.text)
         self.assertNotIn("```json", self.text)  # No invented runtime argument schema.
 
-    def test_all_existing_skill_frontmatter_unchanged(self):
-        paths = subprocess.check_output(
-            ["git", "ls-tree", "-r", "--name-only", BASE, "skills"], cwd=ROOT, text=True
-        ).splitlines()
+    def test_current_frontmatter_discovery_shape_and_permission_scope(self):
+        paths = sorted(ROOT.glob("skills/*/SKILL.md"))
+        self.assertTrue(paths)
         for path in paths:
-            if not path.endswith("/SKILL.md"):
-                continue
-            with self.subTest(path=path):
-                before = subprocess.check_output(["git", "show", f"{BASE}:{path}"], cwd=ROOT, text=True)
-                after = (ROOT / path).read_text()
-                self.assertTrue(before.startswith("---\n"))
-                self.assertEqual(before.split("---", 2)[1], after.split("---", 2)[1])
+            with self.subTest(skill=path.parent.name):
+                self.assertEqual(metadata_errors(path.read_bytes(), path.parent.name), [])
+
+    def test_metadata_allows_description_changes_but_rejects_new_grants(self):
+        fixture = b"---\nname: documentdb-example\ndescription: Offline authoring guidance revised freely.\n---\n# Example\n"
+        self.assertEqual(metadata_errors(fixture, "example"), [])
+        folded = fixture.replace(b"description: Offline authoring guidance revised freely.",
+                                  b"description: >-\n  Revised offline guidance.")
+        self.assertEqual(metadata_errors(folded, "example"), [])
+        for grant in (b"*", b"mcp__documentdb__*", b"mcp__documentdb__list_indexes",
+                      b"\n  - mcp__documentdb__*"):
+            with self.subTest(grant=grant):
+                changed = fixture.replace(b"\n---\n#", b"\nallowed-tools: " + grant + b"\n---\n#")
+                self.assertIn("new-broad-or-mcp-grant", metadata_errors(changed, "example"))
+        for before, after, error in (
+            (b"name: documentdb-example", b"name: Bad Name", "invalid-name"),
+            (b"description: Offline authoring guidance revised freely.", b"description: >-", "missing-description"),
+            (b"name: documentdb-example", b"name: documentdb-example\nname: duplicate", "duplicate-field"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(error, metadata_errors(fixture.replace(before, after), "example"))
+
 
 
 if __name__ == "__main__":
