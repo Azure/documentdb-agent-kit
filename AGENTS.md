@@ -88,6 +88,7 @@ to a diagnostic script instead.)
 
 - **Writing / generating a query** → `documentdb-natural-language-querying`
 - **"Why is this query slow / how do I index this?"** → `documentdb-query-optimizer`
+- **Application authoring with separately authorized, relevant live verification on a confirmed target** → [permission-aware MCP verification](skills/mcp-setup/authoring-verification.md); otherwise continue static authoring with zero MCP calls.
 - **"Which index type should I use / design this index"** → `documentdb-indexing`
 - **Designing a schema / data model** → `documentdb-data-modeling`
 - **Adding vector search to a RAG app** → `documentdb-vector-search`
@@ -99,7 +100,6 @@ to a diagnostic script instead.)
 - **HA / DR / SLA questions** → `documentdb-high-availability`
 - **TLS / RBAC / encryption / networking** → `documentdb-security`
 - **Observability / alerts / slow queries log** → `documentdb-monitoring`
-- **Application authoring with separately authorized, relevant live verification on a confirmed target** → [permission-aware MCP verification](skills/mcp-setup/authoring-verification.md); otherwise continue static authoring with zero MCP calls.
 
 ## Cross-tool compatibility
 
