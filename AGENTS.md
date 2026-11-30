@@ -79,6 +79,7 @@ These skills walk the user (or another agent) through a task end-to-end.
 | `documentdb-natural-language-querying` | `skills/natural-language-querying/` | "How do I query…", "filter / group / aggregate…", SQL → MQL translation (read-only queries only) |
 | `documentdb-query-optimizer` | `skills/query-optimizer/` | "Why is this slow?", index review, `explain()`-driven tuning; loads `references/core-indexing-principles.md` |
 | `documentdb-connection` | `skills/connection/` | Pool-size / timeout / retry tuning for serverless, OLTP, OLAP, or bursty workloads |
+| `documentdb-sample-scaffold` | `skills/sample-scaffold/` | Creating/reviewing sample configuration and README; key/consumer consistency, explicit seed, observed verification, owned cleanup |
 
 ## Routing hints for agents
 
