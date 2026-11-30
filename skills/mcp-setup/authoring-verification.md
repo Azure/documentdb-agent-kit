@@ -112,7 +112,7 @@ network traffic (the tests make zero MCP calls).
 Run the dependency-free documentation contracts from the repository root:
 
 ```bash
-python3 -B -m unittest discover -s testing/contracts -p 'test_authoring_verification.py' -v
+python3 -B -m unittest discover -s testing/scenarios/authoring-verification/tests -p 'test_authoring_verification.py' -v
 ```
 
 These checks parse the actual table, preserve its expected actions/statuses, and

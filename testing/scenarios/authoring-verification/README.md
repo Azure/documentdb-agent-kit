@@ -3,7 +3,7 @@
 Run the entire suite, including metadata checks, with only Python's stdlib:
 
 ```bash
-python3 -I -B testing/contracts/test_authoring_verification.py
+python3 -I -B testing/scenarios/authoring-verification/tests/test_authoring_verification.py
 ```
 
 Git, repository history, dependencies and live services are not required. Source
@@ -20,3 +20,7 @@ and patch-scope audits belong to review-only artifacts with an explicit base,
 not recurring CI. No test executes installers or opens a database/network
 connection. Static prose/example contracts do not demonstrate agent obedience,
 runtime authorization enforcement or client compatibility.
+
+CI discovers this suite through the existing `testing/pytest.ini` scenario path.
+With the repository test dependencies installed, run `python -m pytest -ra
+scenarios/authoring-verification` from `testing/`; no container fixture is requested.

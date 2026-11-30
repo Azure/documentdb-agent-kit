@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import unittest
 
-ROOT = Path(os.environ.get("K36_DOC_ROOT", Path(__file__).resolve().parents[2]))
+ROOT = Path(os.environ.get("K36_DOC_ROOT", Path(__file__).resolve().parents[4]))
 REFERENCE = Path("skills/mcp-setup/authoring-verification.md")
 SKILLS = ("driver", "connection", "indexing", "vector-search")
 NOT_VERIFIED = "not verified"
