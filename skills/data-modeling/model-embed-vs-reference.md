@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-Cosmos DB for MongoDB vCore rewards designs where data accessed together lives together. Embedding related sub-documents avoids extra round trips and joins (`$lookup`), but unbounded embedding creates 16 MB documents, hot writes, and write amplification. The right choice depends on access pattern, growth, and 1-to-N cardinality.
+Azure DocumentDB rewards designs where data accessed together lives together. Embedding related sub-documents avoids extra round trips and joins (`$lookup`), but unbounded embedding creates 16 MB documents, hot writes, and write amplification. The right choice depends on access pattern, growth, and 1-to-N cardinality.
 
 Rule of thumb:
 - **Embed** when the child is always read with the parent, has bounded size, and changes with the parent.
@@ -46,5 +46,5 @@ Embed only when bounded:
 
 ## References
 
-- [Data modeling in Azure Cosmos DB for MongoDB vCore](https://learn.microsoft.com/azure/cosmos-db/mongodb/vcore/)
+- [Azure DocumentDB documentation](https://learn.microsoft.com/azure/documentdb/)
 - MongoDB data modeling patterns (embedded vs referenced)

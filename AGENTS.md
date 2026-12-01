@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB compatibility)** — the managed Azure service built on the open-source [DocumentDB](https://github.com/microsoft/documentdb) project. Every skill targets Azure DocumentDB specifically; rules call out DocumentDB features that differ from community MongoDB (`cosmosSearch` vector indexes, `createSearchIndexes` full-text search, cluster M-tiers, Entra RBAC, CMK, etc.).
+This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB compatibility)** — the managed Azure service built on the open-source [DocumentDB](https://github.com/documentdb/documentdb) project. Every skill targets Azure DocumentDB specifically; rules call out DocumentDB features that differ from community MongoDB (`cosmosSearch` vector indexes, `createSearchIndexes` full-text search, cluster M-tiers, Entra RBAC, CMK, etc.).
 
 > **Status: Public Preview.** This kit and its upstream MCP server are
 > pre-GA; rule contents, skill shapes, installer behavior, and the MCP
@@ -9,6 +9,12 @@ This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB
 > When acting on the kit, agents should call out this status to the user
 > if they're about to commit kit-installed configs into anything that
 > looks production-shaped.
+
+## Product naming and capacity
+
+Azure DocumentDB is the managed Azure service formerly named **vCore-based Azure Cosmos DB for MongoDB**. It is distinct from **Azure Cosmos DB for MongoDB (RU)**, **Amazon DocumentDB** (AWS), and the original **Azure DocumentDB (2014–2017)** service that became Azure Cosmos DB. The current open-source **DocumentDB** engine linked above is the underlying project, not the managed Azure service. See [naming and history](https://learn.microsoft.com/azure/documentdb/overview#naming-and-history).
+
+The managed service uses **compute (cluster tier: vCores and memory) plus provisioned storage**, scaled independently, with **no request units (RUs)**. See [Azure DocumentDB pricing explained](https://learn.microsoft.com/azure/documentdb/pricing-explained).
 
 ## How agents should use this kit
 

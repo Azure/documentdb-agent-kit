@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-`$lookup` across sharded collections in vCore can be expensive, especially when the right-side collection is large or not co-located on the shard key. For read-heavy workloads, **duplicate the fields you need on the read path** so a single query on one shard returns everything.
+`$lookup` across sharded collections in Azure DocumentDB can be expensive, especially when the right-side collection is large or not co-located on the shard key. For read-heavy workloads, **duplicate the fields you need on the read path** so a single query on one shard returns everything.
 
 ## Incorrect
 
@@ -36,4 +36,4 @@ Update the snapshot with a change-feed-style process (or scheduled job) when the
 
 ## References
 
-- [Modeling for read-heavy workloads](https://learn.microsoft.com/azure/cosmos-db/mongodb/vcore/)
+- [Azure DocumentDB documentation](https://learn.microsoft.com/azure/documentdb/)
