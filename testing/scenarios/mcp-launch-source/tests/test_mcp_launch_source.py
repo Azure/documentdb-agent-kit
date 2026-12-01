@@ -61,7 +61,8 @@ class TestMcpLaunchSource(unittest.TestCase):
         for phrase in ("Node.js 20+", "Git", "installs dependencies", "builds the server",
                        "mutable default branch", "not an immutable release",
                        "cached code", "not guarantee an update", "--mcp-ref <ref>",
-                       "reviewed commit SHA", "not an immutable dependency set",
+                       "reviewed commit SHA", "checked-out `HEAD` matches",
+                       "a requested ref alone is not verification", "not an immutable dependency set",
                        "does not pin their `npx` target"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
