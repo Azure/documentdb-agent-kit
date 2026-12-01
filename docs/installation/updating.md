@@ -21,6 +21,8 @@ Per-agent update commands (will be uncommented once plugin install paths are pub
 
 > **Skills CLI note:** `npx skills update` exists but is unreliable for GitHub-sourced skills on the current `skills` CLI release. **Re-running `npx skills add Azure/documentdb-agent-kit` is the recommended refresh path** — it re-fetches the latest `main` and overlays the updated rule files. Add `--all` if you originally installed with `--all`.
 
-The MCP server is fetched via `npx -y documentdb-mcp-server` each time the agent launches the server, so MCP-server updates land automatically on the next agent restart (subject to npm cache). Skill files are snapshotted at install time and only refresh when you run one of the commands above.
+The plugin manifests launch the MCP server with `npx -y github:microsoft/documentdb-mcp`, matching the [upstream GitHub installation instructions](https://github.com/microsoft/documentdb-mcp#run-with-npx-from-github). This explicitly selects Microsoft's source repository rather than a bare npm package name. It requires Node.js 20+ and Git; fetching the source also installs dependencies and builds the server, so a first launch needs network access. Review the source and build dependencies before execution.
+
+The unpinned GitHub target follows the repository's mutable default branch; it is **not an immutable release**. `npx` may reuse cached code, so restarting an agent does **not guarantee an update**. For a reviewed source revision, the existing [installer options](requirements-and-flags.md) include `--mcp-ref <ref>`: use a reviewed commit SHA rather than a moving branch. That selects the server source revision, not an immutable dependency set. This source-build option is separate from the plugin manifests; it does not pin their `npx` target. Skill files remain snapshotted at install time and only refresh when you run one of the commands above.
 
 To see what's changed between releases, check [`CHANGELOG.md`](../../CHANGELOG.md).

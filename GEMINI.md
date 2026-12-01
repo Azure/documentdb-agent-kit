@@ -1,6 +1,6 @@
 # Azure DocumentDB Gemini Extension
 
-This extension provides tools for managing and optimizing Azure DocumentDB (MongoDB-compatible) deployments using the official `documentdb-mcp-server`.
+This extension provides tools for managing and optimizing Azure DocumentDB (MongoDB-compatible) deployments using the [DocumentDB MCP server from Microsoft's upstream repository](https://github.com/microsoft/documentdb-mcp). Its manifest launches `npx -y github:microsoft/documentdb-mcp`; see [source, prerequisites, and update behavior](docs/installation/updating.md).
 
 ## Configuration
 

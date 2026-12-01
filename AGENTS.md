@@ -102,7 +102,7 @@ to a diagnostic script instead.)
 
 ## Cross-tool compatibility
 
-This kit is distributed as an installable plugin/extension for every major coding agent. The plugin bundles the [DocumentDB MCP server](https://github.com/microsoft/documentdb-mcp) (`documentdb-mcp-server` on npm) together with the `skills/` tree.
+This kit is distributed as an installable plugin/extension for every major coding agent. The plugin pairs the `skills/` tree with a launch configuration for the [DocumentDB MCP server](https://github.com/microsoft/documentdb-mcp), using the upstream-documented `npx -y github:microsoft/documentdb-mcp` source route.
 
 | Agent | Install command | Update command | Manifest |
 |---|---|---|---|
@@ -120,7 +120,7 @@ This kit is distributed as an installable plugin/extension for every major codin
 
 All paths share the same `skills/` tree. Claude / Cursor / Codex / Copilot also share the root [`mcp.json`](mcp.json); Gemini inlines the same MCP config in its own manifest.
 
-Skills are snapshotted at install time and do **not** auto-update — re-run the relevant update command above to pull new skills or fixes from `main`. The bundled MCP server runs via `npx -y documentdb-mcp-server` and refreshes on every agent restart (subject to npm cache).
+Skills are snapshotted at install time and do **not** auto-update — re-run the relevant update command above to pull new skills or fixes from `main`. The manifests run the MCP server via `npx -y github:microsoft/documentdb-mcp`. This selects Microsoft's upstream repository, not an immutable release: its default branch can change, and `npx` may reuse cached code. Restarting the agent does not guarantee an update. See [updating](docs/installation/updating.md) for prerequisites and reviewed-revision options.
 
 See [`README.md`](README.md) for the full per-tool install + configuration walkthrough and [`docs/SKILLS.md`](docs/SKILLS.md) for the capability catalog.
 

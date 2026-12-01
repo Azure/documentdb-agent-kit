@@ -2,7 +2,7 @@
   "mcpServers": {
     "documentdb": {
       "command": "npx",
-      "args": ["-y", "documentdb-mcp-server"],
+      "args": ["-y", "github:microsoft/documentdb-mcp"],
       "env": {
         "TRANSPORT": "stdio",
         "AUTH_REQUIRED": "false",
