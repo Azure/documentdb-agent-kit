@@ -100,4 +100,4 @@ recorded for reproducibility, not as a performance benchmark.
 
 This demonstrates the tested MongoDB-compatible surface only; it does not imply
 that every MongoDB feature is supported. Check advanced operators against the
-[DocumentDB compatibility documentation](https://learn.microsoft.com/azure/documentdb/compatibility).
+[DocumentDB compatibility documentation](https://learn.microsoft.com/azure/documentdb/compatibility-query-language).
