@@ -4,21 +4,24 @@
 
 ## Why it matters
 
-Community MongoDB tutorials routinely show `createIndex({ field: "text" })` + `$text` for keyword search. On **Azure DocumentDB**, the first-class full-text search path is a dedicated **search index created via `createSearchIndexes`** and queried through the **`$search` aggregation stage** — not the legacy `$text` operator. The search index lives in its own namespace (it isn't created by `createIndex`) and supports BM25 scoring, custom analyzers, fuzzy matching (`maxEdits`), phrase search (`slop`), prefix matching via `edgeGram`, and a per-result `searchScore` via `$meta`.
+Azure DocumentDB supports two distinct text-search paths. Classic
+`{ field: "text" }` indexes and `$text` are **generally available**. Preview BM25
+search uses separate indexes created with `createSearchIndexes` and queried with
+`$search`; enabling the preview does not change existing `$text` workloads.
 
-Don't reach for `"text"`-type indexes by reflex. On DocumentDB, the idiomatic path is `createSearchIndexes` + `$search`.
+Choose preview search for its BM25, analyzers, fuzzy and structured-search
+features, not because classic text indexes are invalid. BM25 and vector search
+can share a collection without a separate Azure AI Search service.
 
 ## Incorrect
 
-Community-style text index + `$text` operator:
+Treating a classic text index as a preview BM25 search index. This **mongosh**
+example is a supported GA `$text` path, not a substitute for `$search`:
 
 ```javascript
 db.products.createIndex({ name: "text", description: "text" });
-
 db.products.find({ $text: { $search: "wireless headphones" } });
 ```
-
-This is MongoDB community syntax. It does not support typo tolerance, phrase search, custom analyzers, or hybrid (BM25 + vector) retrieval. Use the DocumentDB-native path instead.
 
 Also wrong — trying to create the search index via `createIndexes` with a `"textSearch"` key (a common confusion from older docs):
 
@@ -32,7 +35,11 @@ db.runCommand({
 
 ## Correct
 
-Use `createSearchIndexes` + `$search`:
+For preview BM25, use `createSearchIndexes` + `$search`. These are **mongosh**
+examples, not an automatically executable migration. Follow
+[preview authorization, activation and index readiness](../full-text-search/fts-create-search-index.md)
+first; authoring is not permission to enable, create, drop, or verify anything.
+Do not silently fall back to `$text`.
 
 ```javascript
 db.runCommand({
@@ -49,6 +56,17 @@ db.runCommand({
     }
   ]
 });
+
+// Separately authorized readiness inspection before the query.
+const descriptionIndexes = db.products.aggregate([
+  { $listSearchIndexes: { name: "idx_description_fts" } }
+]).toArray();
+if (!descriptionIndexes.some(index =>
+  index.name === "idx_description_fts" &&
+  index.status === "READY" && index.queryable === true
+)) {
+  throw new Error("Search index is not ready; do not query yet.");
+}
 
 db.products.aggregate([
   {
@@ -76,5 +94,5 @@ For detailed operator coverage — `text`, `phrase` (with `slop`), `fuzzy` (with
 ## References
 
 - Azure DocumentDB full-text search (in this kit, `full-text-search/` rules)
-- [`$search` aggregation stage on Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/)
+- [`$search` aggregation stage on Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/full-text-search-overview)
 

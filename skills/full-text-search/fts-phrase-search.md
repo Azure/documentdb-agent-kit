@@ -12,6 +12,8 @@ Use `phrase` on Azure DocumentDB when:
 - You need title / entity / error-string matching where word order is meaningful.
 - Plain `text` returns too much noise because tokens are common individually but rare together.
 
+Examples use **mongosh**, after [authorized setup and readiness](fts-create-search-index.md).
+
 ## Incorrect
 
 Using `text` when you actually need ordered proximity — high recall, low precision:
@@ -66,8 +68,11 @@ db.products_10M.aggregate([
 - `slop: 3` — broader proximity; useful for titles with adjectives or articles between the terms.
 - **Don't combine `phrase` with `fuzzy`** — they're separate operators. If you need both typo tolerance and ordering, run two queries and fuse the results.
 
-Combine `phrase` with equality/range filters in a later `$match` stage, never inside the `$search`.
+Combine `phrase` with mapped equality/range conditions using supported
+`compound` clauses (see [multi-field search](fts-multifield-index.md)). Its `filter`
+conditions can affect relevance. Alternatively use a downstream `$match` before
+the final `$limit`, not after it.
 
 ## References
 
-- [Azure DocumentDB — full-text search (phrase)](https://learn.microsoft.com/azure/documentdb/)
+- [Azure DocumentDB — full-text search (phrase)](https://learn.microsoft.com/azure/documentdb/full-text-search-phrase-proximity)

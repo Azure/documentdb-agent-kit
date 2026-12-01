@@ -4,48 +4,22 @@
 
 ## Why it matters
 
-When an app needs to search **several identifier-like fields** on the same collection — `serialNumber`, `basicNumber`, `customerCode`, `partNumber`, `lineNumber` — create **one search index that maps all of them**, not one index per field. A single index is cheaper to maintain, keeps storage bounded, and is reloaded atomically.
-
-Each field keeps its own `analyzer` / `searchAnalyzer`, so the same index can simultaneously power prefix search on IDs and standard search on titles.
-
-> **Version note.** The `$search` `compound` operator (`should` / `must` / `minimumShouldMatch` across multiple clauses) is **not yet supported** in current Azure DocumentDB. You still query one field at a time; the multi-field index exists so you don't have to juggle many separate indexes. Fan-out-and-merge at the application layer is the current workaround.
+When queries span several fields, map every queried field in the **same named
+search index**. Each field can keep its own analyzer pair; compound clauses do
+not substitute for mapping the paths they reference.
 
 ## Incorrect
 
-Creating a separate search index per field — multiplies index-build time, storage, and write amplification:
-
-```javascript
-// ❌ One search index per field — don't do this
-db.runCommand({ createSearchIndexes: "products_10M", indexes: [{ name: "idx_sn",  definition: { mappings: { fields: { serialNumber:  { type: "string" } } } } }] });
-db.runCommand({ createSearchIndexes: "products_10M", indexes: [{ name: "idx_bn",  definition: { mappings: { fields: { basicNumber:   { type: "string" } } } } }] });
-db.runCommand({ createSearchIndexes: "products_10M", indexes: [{ name: "idx_cc",  definition: { mappings: { fields: { customerCode:  { type: "string" } } } } }] });
-// … etc
-```
-
-Trying to use `compound` to match any-field today — returns an error on current versions:
-
-```javascript
-// ❌ Not yet supported — tracks the feature, don't ship this
-db.products_10M.aggregate([
-  { $search: {
-      index: "idx_identifiers_multifield",
-      compound: {
-        should: [
-          { text: { query: "<Q>", path: "serialNumber"  } },
-          { text: { query: "<Q>", path: "basicNumber"   } },
-          { text: { query: "<Q>", path: "customerCode"  } },
-          { text: { query: "<Q>", path: "partNumber"    } },
-          { text: { query: "<Q>", path: "lineNumber"    } }
-        ],
-        minimumShouldMatch: 1
-      }
-  }}
-]);
-```
+Assuming `compound` is unavailable and always issuing one query per field adds
+unnecessary application-side merging. Conversely, copying Atlas options such as
+`minimumShouldMatch` into a DocumentDB query is not supported.
 
 ## Correct
 
-One index, five fields, one analyzer pair reused:
+The following **mongosh** definition maps five identifier fields plus a Boolean
+filter. Follow [authorized setup and readiness](fts-create-search-index.md) before
+executing these examples. Query examples are alternatives, not a script that
+creates or modifies a live cluster automatically.
 
 ```javascript
 db.runCommand({
@@ -80,7 +54,8 @@ db.runCommand({
             basicNumber:  { type: "string", analyzer: "kw_lc_edge", searchAnalyzer: "kw_lc" },
             customerCode: { type: "string", analyzer: "kw_lc_edge", searchAnalyzer: "kw_lc" },
             partNumber:   { type: "string", analyzer: "kw_lc_edge", searchAnalyzer: "kw_lc" },
-            lineNumber:   { type: "string", analyzer: "kw_lc_edge", searchAnalyzer: "kw_lc" }
+            lineNumber:   { type: "string", analyzer: "kw_lc_edge", searchAnalyzer: "kw_lc" },
+            inStock: { type: "boolean" }
           }
         }
       }
@@ -89,57 +64,47 @@ db.runCommand({
 });
 ```
 
-Query one field at a time (current-version pattern):
+Search any of the explicitly mapped identifier paths with one `text` operator:
 
 ```javascript
 db.products_10M.aggregate([
-  {
-    $search: {
+  { $search: {
       index: "idx_identifiers_multifield",
-      text: { query: "Crm", path: "customerCode" }
-    }
-  },
+      text: {
+        query: "Crm",
+        path: ["serialNumber", "basicNumber", "customerCode", "partNumber", "lineNumber"]
+      }
+  } },
   { $limit: 20 },
-  {
-    $project: {
-      _id: 0,
-      customerCode: 1,
-      basicNumber: 1,
-      score: { $meta: "searchScore" }
-    }
-  }
+  { $project: { _id: 1, customerCode: 1, basicNumber: 1, score: { $meta: "searchScore" } } }
 ]);
 ```
 
-To search *any* of the five fields today, fan out in the application and merge — simple de-dupe by `_id`, keep the max score, sort:
+Alternatively, combine required text and structured conditions with `compound`:
 
 ```javascript
-const fields = ["serialNumber", "basicNumber", "customerCode", "partNumber", "lineNumber"];
-const results = new Map();
-
-for (const path of fields) {
-  const hits = await db.products_10M.aggregate([
-    { $search: { index: "idx_identifiers_multifield", text: { query, path } } },
-    { $limit: 50 },
-    { $project: { _id: 1, [path]: 1, score: { $meta: "searchScore" } } }
-  ]).toArray();
-
-  for (const doc of hits) {
-    const key = doc._id.toString();
-    const prev = results.get(key);
-    if (!prev || doc.score > prev.score) results.set(key, doc);
-  }
-}
-
-const merged = [...results.values()].sort((a, b) => b.score - a.score).slice(0, 20);
+db.products_10M.aggregate([
+  { $search: {
+      index: "idx_identifiers_multifield",
+      compound: {
+        must: [{ text: { query: "Crm", path: ["customerCode", "partNumber"] } }],
+        filter: [{ equals: { path: "inStock", value: true } }]
+      }
+  } },
+  { $limit: 20 },
+  { $project: { _id: 1, customerCode: 1, partNumber: 1, score: { $meta: "searchScore" } } }
+]);
 ```
 
-Design tips:
-
-- **Reuse analyzer definitions.** Define each analyzer (`kw_lc`, `kw_lc_edge`) once at the top of the index and reference by `name` — don't re-declare per field.
-- **Different shapes, same index.** You can freely mix `{ type: "string" }` (default analyzer) and `{ type: "string", analyzer: "basic_path" }` (path-hierarchy) in the same `mappings.fields` block.
-- **When `compound` ships**, switch fan-out merge to a server-side `should` with `minimumShouldMatch: 1` — the client code above will be deletable.
+- `must` requires every condition; `mustNot` excludes matches. `should` can improve
+  relevance and need not match when the query has required conditions.
+- `filter` requires every condition and **can affect relevance**. Do not import a
+  non-scoring-filter assumption from Atlas. `minimumShouldMatch` is unsupported.
+- Reuse analyzer definitions by name; mix mapping types as needed. Every query
+  path must appear in the selected index; wildcard paths are not supported.
+- If using a downstream `$match`, place it before the final `$limit`.
 
 ## References
 
-- [Azure DocumentDB — full-text search](https://learn.microsoft.com/azure/documentdb/)
+- [Structured and multi-field search](https://learn.microsoft.com/azure/documentdb/full-text-search-structured)
+- [Custom identifier analysis](https://learn.microsoft.com/azure/documentdb/full-text-search-custom-analyzers#search-multiple-identifier-fields)
