@@ -38,6 +38,15 @@ def check_source_description(text):
 
 
 class TestMcpLaunchSource(unittest.TestCase):
+    def test_claude_marketplace_loads_existing_combined_plugin(self):
+        catalog = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        entry, = [e for e in catalog["plugins"] if e["name"] == "documentdb"]
+        self.assertEqual((ROOT / entry["source"]).resolve(), ROOT.resolve())
+        self.assertEqual(manifest["name"], entry["name"])
+        self.assertGreater(len(list((ROOT / manifest["skills"]).glob("*/SKILL.md"))), 0)
+        check_server(load_server(ROOT / manifest["mcpServers"]))
+
     def test_root_manifest(self):
         check_server(load_server(ROOT / "mcp.json"))
 

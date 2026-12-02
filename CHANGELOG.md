@@ -1,5 +1,9 @@
 # Changelog
 
+## Claude Code plugin 0.1.1 (unreleased)
+
+- Keep the single `documentdb` plugin and its skills + MCP payload. Pin the launcher to Microsoft’s DocumentDB MCP source commit rather than resolving an unqualified package from npm. Document installation, upgrade and removal in the Azure repository marketplace, including the distinction between skill discovery, server readiness and database authorization.
+
 ## 2026-10-19 — Point local setup at DocumentDB 1.0
 
 Every quick start, skill example and CI pin used
