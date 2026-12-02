@@ -1,6 +1,6 @@
 # MCP launch source (offline)
 
-The root and Gemini manifests must select Microsoft's documented GitHub source,
+The root and Gemini manifests must select Microsoft's upstream GitHub source at the reviewed commit,
 matching the manual setup template, rather than a bare registry name. The docs
 must describe this source route without promising an immutable artifact or an
 automatic next-restart update.

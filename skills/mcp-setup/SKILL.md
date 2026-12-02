@@ -75,7 +75,7 @@ Setup is per-client. For each client the user has installed:
 
 ```bash
 node --version   # must be >= 20
-git --version    # required by `npx -y github:microsoft/documentdb-mcp`
+git --version    # required by `npx -y git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728`
 ```
 
 If either is missing, install them before continuing.
@@ -134,7 +134,7 @@ config file and the top-level key (`mcpServers` vs `mcp.servers`) differ.
 {
   "DocumentDB": {
     "command": "npx",
-    "args": ["-y", "github:microsoft/documentdb-mcp"],
+    "args": ["-y", "git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728"],
     "env": {
       "TRANSPORT": "stdio",
       "AUTH_REQUIRED": "false",

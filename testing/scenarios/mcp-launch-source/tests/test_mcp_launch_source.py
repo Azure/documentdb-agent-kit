@@ -8,7 +8,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[4]
-TARGET = "github:microsoft/documentdb-mcp"
+TARGET = "git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728"
 MANIFESTS = ("mcp.json", "gemini-extension.json")
 EXPECTED_ENV = json.loads(
     Path(__file__).with_name("expected-env.json").read_text(encoding="utf-8")
@@ -59,17 +59,16 @@ class TestMcpLaunchSource(unittest.TestCase):
     def test_update_policy_explains_mutability_cache_and_source_pin(self):
         text = (ROOT / "docs/installation/updating.md").read_text(encoding="utf-8")
         for phrase in ("Node.js 20+", "Git", "installs dependencies", "builds the server",
-                       "mutable default branch", "not an immutable release",
-                       "cached code", "not guarantee an update", "--mcp-ref <ref>",
-                       "reviewed commit SHA", "checked-out `HEAD` matches",
-                       "a requested ref alone is not verification", "not an immutable dependency set",
-                       "does not pin their `npx` target"):
+                       "exact commit", "immutable dependency set", "--mcp-ref <ref>",
+                       "reviewed commit SHA", "checked-out `HEAD`", "does not advance this pin"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
     def test_rejects_bare_package_and_alternate_owner(self):
         for path in MANIFESTS:
-            for target in ("documentdb-mcp-server", "github:other-owner/documentdb-mcp"):
+            for target in ("documentdb-mcp-server", "github:other-owner/documentdb-mcp",
+                           "github:microsoft/documentdb-mcp", TARGET.split("#")[0],
+                           TARGET.split("#")[0] + "#main"):
                 with self.subTest(path=path, target=target):
                     server = copy.deepcopy(load_server(ROOT / path))
                     server["args"][1] = target

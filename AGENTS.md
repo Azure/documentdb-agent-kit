@@ -102,16 +102,15 @@ to a diagnostic script instead.)
 
 ## Cross-tool compatibility
 
-This kit is distributed as an installable plugin/extension for every major coding agent. The plugin pairs the `skills/` tree with a launch configuration for the [DocumentDB MCP server](https://github.com/microsoft/documentdb-mcp), using the upstream-documented `npx -y github:microsoft/documentdb-mcp` source route.
+This kit is distributed as an installable plugin/extension for every major coding agent. The plugin pairs the `skills/` tree with a launch configuration for the [DocumentDB MCP server](https://github.com/microsoft/documentdb-mcp), using a commit-pinned Microsoft GitHub `npx -y git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728` source route.
 
 | Agent | Install command | Update command | Manifest |
 |---|---|---|---|
 | Skills only (any agent) | `npx skills add Azure/documentdb-agent-kit` | re-run `npx skills add Azure/documentdb-agent-kit` (preferred) or `npx skills update` | walks `skills/` directly (no MCP server) |
 
-> ⚠️ Per-agent plugin install paths are not yet published — see the commented-out rows below for the planned commands.
+For a Claude Code-only install, use the [project-scoped marketplace guide](docs/installation/plugin-marketplaces.md#claude-code-azure-repository-marketplace). Other native client paths below remain unannounced.
 
 <!--
-| Claude Code | `/plugin marketplace add Azure/documentdb-agent-kit` then `/plugin install documentdb` | `/plugin update documentdb@azure-documentdb` | [`.claude-plugin/`](.claude-plugin/) |
 | Cursor | `/add-plugin azure/documentdb-agent-kit` | re-run `/add-plugin azure/documentdb-agent-kit` | [`.cursor-plugin/`](.cursor-plugin/) |
 | Codex | `codex plugin marketplace add azure/documentdb-agent-kit` | `codex plugin update documentdb` | [`.codex-plugin/`](.codex-plugin/) + [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) |
 | Gemini CLI | `gemini extensions install https://github.com/Azure/documentdb-agent-kit` | `gemini extensions update documentdb-agent-kit` | [`gemini-extension.json`](gemini-extension.json) + [`GEMINI.md`](GEMINI.md) |
@@ -120,7 +119,7 @@ This kit is distributed as an installable plugin/extension for every major codin
 
 All paths share the same `skills/` tree. Claude / Cursor / Codex / Copilot also share the root [`mcp.json`](mcp.json); Gemini inlines the same MCP config in its own manifest.
 
-Skills are snapshotted at install time and do **not** auto-update — re-run the relevant update command above to pull new skills or fixes from `main`. The manifests run the MCP server via `npx -y github:microsoft/documentdb-mcp`. This selects Microsoft's upstream repository, not an immutable release: its default branch can change, and `npx` may reuse cached code. Restarting the agent does not guarantee an update. See [updating](docs/installation/updating.md) for prerequisites and reviewed-revision options.
+Skills are snapshotted at install time and do **not** auto-update — re-run the relevant update command above to pull new skills or fixes from `main`. The manifests run the MCP server via `npx -y git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728`. The Git commit pins the server source, not a fully reproducible dependency installation. Restarting the agent does not change the pinned revision. See [updating](docs/installation/updating.md) for prerequisites and reviewed-revision options.
 
 See [`README.md`](README.md) for the full per-tool install + configuration walkthrough and [`docs/SKILLS.md`](docs/SKILLS.md) for the capability catalog.
 
