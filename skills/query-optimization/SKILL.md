@@ -8,8 +8,7 @@ license: MIT
 
 An index that narrows a filter need not provide the requested sort order.
 For predicate-based index design and full plan diagnosis, see the
-`documentdb-query-optimizer` skill. In a summary-only review, give a candidate
-and say what the plan would need to show; do not run tools or invent results.
+`documentdb-query-optimizer` skill. In a summary-only review, decide whether the stated index **can** supply the order when the inputs settle it. Separately say what evidence would show it **did**; do not run tools or invent results.
 
 ## Rules
 

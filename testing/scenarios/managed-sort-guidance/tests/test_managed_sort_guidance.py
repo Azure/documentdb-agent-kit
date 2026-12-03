@@ -48,6 +48,21 @@ class ManagedSortGuidance(unittest.TestCase):
         self.assertRegex(cases[0][1].lower(), r'^\s*eligible\b')
         self.assertIn('in-memory', cases[1][1].lower())
 
+    def test_explain_reference_distinguishes_full_reverse_from_skipped_prefix(self):
+        page = (SKILLS / 'query-optimization/query-explain-plan.md').read_text(encoding='utf-8')
+        blocks = re.findall(r'```javascript\n(.*?)```', page, re.S)
+        examples = [block for block in blocks if '$in:' in block and '.sort(' in block]
+        self.assertEqual(len(examples), 1, 'keep both decisions in the reference the query skill loads')
+        block = examples[0]
+        self.assertRegex(block, r'zone:\s*\{\s*\$in:\s*\[[^\]]+,[^\]]+\]')
+        rows = re.findall(r'find\(filter\)\.sort\(\{([^}]*)\}\);\s*//([^\n]+)', block)
+        sort_keys = [re.findall(r'(\w+)\s*:\s*(-?1)\b', keys) for keys, _ in rows]
+        self.assertEqual(sort_keys, [[('zone', '-1'), ('priority', '1')], [('priority', '1')]])
+        self.assertRegex(rows[0][1].lower(), r'^\s*eligible\b')
+        self.assertRegex(rows[1][1].lower(), r'^\s*(?:ineligible|not eligible)\b')
+        self.assertIn('getIndexes()', page)
+        self.assertIn('storageEngine.enableOrderedIndexes', page)
+
     def test_next_page_timestamp_and_id_tie_are_predicates(self):
         page = (SKILLS / 'query-optimizer/references/core-indexing-principles.md').read_text(encoding='utf-8')
         queries = [b for b in re.findall(r'```javascript\n(.*?)```', page, re.S)
