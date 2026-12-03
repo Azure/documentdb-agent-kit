@@ -108,11 +108,10 @@ This kit is distributed as an installable plugin/extension for every major codin
 |---|---|---|---|
 | Skills only (any agent) | `npx skills add Azure/documentdb-agent-kit` | re-run `npx skills add Azure/documentdb-agent-kit` (preferred) or `npx skills update` | walks `skills/` directly (no MCP server) |
 
-For a Claude Code-only install, use the [project-scoped marketplace guide](docs/installation/plugin-marketplaces.md#claude-code-azure-repository-marketplace). Other native client paths below remain unannounced.
+For a Claude Code-only install, use the [project-scoped marketplace guide](docs/installation/plugin-marketplaces.md#claude-code-azure-repository-marketplace). For Codex CLI, use the [same-revision marketplace guide](docs/installation/plugin-marketplaces.md#codex-cli-install-from-the-selected-revision). Other native client paths below remain unannounced.
 
 <!--
 | Cursor | `/add-plugin azure/documentdb-agent-kit` | re-run `/add-plugin azure/documentdb-agent-kit` | [`.cursor-plugin/`](.cursor-plugin/) |
-| Codex | `codex plugin marketplace add azure/documentdb-agent-kit` | `codex plugin update documentdb` | [`.codex-plugin/`](.codex-plugin/) + [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) |
 | Gemini CLI | `gemini extensions install https://github.com/Azure/documentdb-agent-kit` | `gemini extensions update documentdb-agent-kit` | [`gemini-extension.json`](gemini-extension.json) + [`GEMINI.md`](GEMINI.md) |
 | GitHub Copilot CLI | `/plugin install https://github.com/Azure/documentdb-agent-kit.git` | `/plugin update https://github.com/Azure/documentdb-agent-kit.git` | this `AGENTS.md` + [`mcp.json`](mcp.json) |
 -->

@@ -25,5 +25,5 @@ Copilot CLI, Gemini CLI). For a Claude Code-only install in one project, use the
 | Troubleshooting | [troubleshooting.md](troubleshooting.md) |
 | Manual install (no script) | [manual-install.md](manual-install.md) |
 | Skills-only install (`npx skills add`) | [skills-only.md](skills-only.md) |
-| Native plugin installation (Claude Code) | [plugin-marketplaces.md](plugin-marketplaces.md) |
+| Native plugin installation (Claude Code and Codex CLI) | [plugin-marketplaces.md](plugin-marketplaces.md) |
 | Updating the kit | [updating.md](updating.md) |

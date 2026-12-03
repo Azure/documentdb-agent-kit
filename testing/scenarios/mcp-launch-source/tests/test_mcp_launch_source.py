@@ -47,6 +47,17 @@ class TestMcpLaunchSource(unittest.TestCase):
         self.assertGreater(len(list((ROOT / manifest["skills"]).glob("*/SKILL.md"))), 0)
         check_server(load_server(ROOT / manifest["mcpServers"]))
 
+    def test_codex_installs_from_selected_marketplace_revision(self):
+        catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text())
+        entry, = [e for e in catalog["plugins"] if e["name"] == "documentdb"]
+        # A second URL fetch of `main` silently overrides the ref chosen at marketplace add.
+        source = entry["source"]
+        self.assertEqual(source["source"], "local")
+        self.assertEqual(Path(source["path"]), Path("."))
+        manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["name"], entry["name"])
+        check_server(load_server(ROOT / manifest["mcpServers"]))
+
     def test_root_manifest(self):
         check_server(load_server(ROOT / "mcp.json"))
 

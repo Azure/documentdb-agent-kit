@@ -1,6 +1,6 @@
 {
   "name": "documentdb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official Codex plugin for Azure DocumentDB (MongoDB-compatible). MCP server + skills.",
   "author": {
     "name": "Azure",

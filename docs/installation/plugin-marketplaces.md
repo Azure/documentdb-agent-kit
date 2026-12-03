@@ -32,6 +32,20 @@ claude plugin marketplace remove azure-documentdb --scope local
 
 Start a fresh session after changing installed plugins. Neither uninstall command deletes a database.
 
+## Codex CLI: install from the selected revision
+
+With Codex CLI 0.173.0, add the Azure repository marketplace and install the existing combined plugin:
+
+```sh
+codex plugin marketplace add https://github.com/Azure/documentdb-agent-kit.git
+codex plugin add documentdb@azure-documentdb-agent-kit
+codex plugin list --marketplace azure-documentdb-agent-kit --json
+```
+
+To test a release candidate, add its repository URL with `--ref <full-commit-sha>` instead. Starting with the 0.1.1 catalog, the plugin comes from the root of that same snapshot. Older catalogs can fetch `main` separately even when you selected another revision. Before starting a session, verify the installed version and `mcp.json` launcher, not just the plugin name or number of skills. The server requires Node.js 20+, Git, and a configured connection profile for live database work.
+
+Use `codex plugin marketplace upgrade azure-documentdb-agent-kit` to refresh a branch-based install. An explicit commit pin stays on that revision. To remove the plugin, run `codex plugin remove documentdb@azure-documentdb-agent-kit`; remove the catalog with `codex plugin marketplace remove azure-documentdb-agent-kit` if no longer needed.
+
 ## Other clients
 
 The remaining native marketplace routes are not announced here; see the [platform installation guides](README.md) for supported alternatives.
@@ -41,13 +55,6 @@ The remaining native marketplace routes are not announced here; see the [platfor
 
 ```text
 /add-plugin azure/documentdb-agent-kit
-```
-
-### Codex
-
-```bash
-codex plugin marketplace add azure/documentdb-agent-kit
-codex plugin install documentdb
 ```
 
 ### Gemini CLI
