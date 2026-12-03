@@ -79,6 +79,7 @@ These skills walk the user (or another agent) through a task end-to-end.
 | `documentdb-natural-language-querying` | `skills/natural-language-querying/` | "How do I query…", "filter / group / aggregate…", SQL → MQL translation (read-only queries only) |
 | `documentdb-query-optimizer` | `skills/query-optimizer/` | "Why is this slow?", index review, `explain()`-driven tuning; loads `references/core-indexing-principles.md` |
 | `documentdb-connection` | `skills/connection/` | Pool-size / timeout / retry tuning for serverless, OLTP, OLAP, or bursty workloads |
+| `documentdb-framework-integrations` | [`skills/framework-integrations/`](skills/framework-integrations/SKILL.md) | Explicit LangChain (Python or JS/TS) / LlamaIndex (Python or TS) integration requests for managed Azure DocumentDB; official documentation routing only |
 
 ## Routing hints for agents
 
@@ -90,7 +91,8 @@ to a diagnostic script instead.)
 - **"Why is this query slow / how do I index this?"** → `documentdb-query-optimizer`
 - **"Which index type should I use / design this index"** → `documentdb-indexing`
 - **Designing a schema / data model** → `documentdb-data-modeling`
-- **Adding vector search to a RAG app** → `documentdb-vector-search`
+- **Explicit LangChain / LlamaIndex integration request** → `documentdb-framework-integrations` (preserve the named framework/language; managed Azure DocumentDB documentation routes, not setup or runtime verification)
+- **Adding vector search to a RAG app** → `documentdb-vector-search` (for a named LangChain / LlamaIndex integration, select its framework route first)
 - **Adding keyword / BM25 search** → `documentdb-full-text-search`
 - **Configuring `MongoClient` / connection string** → `documentdb-connection` (pool tuning) or `documentdb-driver` (basic patterns)
 - **Setting up the DocumentDB MCP server** → `documentdb-mcp-setup`
