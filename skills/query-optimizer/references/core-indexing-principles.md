@@ -3,16 +3,15 @@
 > Reference doc for the `documentdb-query-optimizer` skill. Load this before
 > diagnosing slow queries or recommending new indexes.
 >
-> Source: [Azure DocumentDB Overview](https://learn.microsoft.com/en-us/azure/documentdb/overview),
-> [MQL Compatibility](https://learn.microsoft.com/en-us/azure/documentdb/compatibility-query-language)
+> Source: [Indexing in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/indexing).
 
 ## Why Indexes Matter
 
-Without a supporting index, every query does a **collection scan**
-(`COLLSCAN`) — CPU, I/O, and memory costs grow linearly with collection size.
-A good index turns a linear scan into a logarithmic lookup.
+A selective filter index can reduce how much data the engine scans to find the
+matching documents, even when it still sorts those matches in memory.
 
 But indexes aren't free:
+
 - Every write updates every relevant index (write amplification).
 - Each index takes disk and memory (working-set pressure).
 - Too many indexes can make the planner pick a worse plan.
@@ -22,12 +21,12 @@ unused indexes (check with `$indexStats` aggregation stage or MCP `get_statistic
 
 ## Supported Index Types
 
-Azure DocumentDB supports the standard MongoDB index types:
+Common index types and uses on managed Azure DocumentDB:
 
 | Type | When to use |
 |---|---|
 | **Single field** | Basic filters on one field |
-| **Compound** | Multi-field filters, filter+sort, filter+sort+range |
+| **Compound** | Filters on multiple paths; sort support depends on index type and query shape |
 | **Multikey** | Arrays (created implicitly when a field is an array) |
 | **Text** (`createSearchIndexes`) | Full-text search via the `$search` aggregation stage (separate from `createIndex`) |
 | **Geospatial** (`2dsphere`) | `$near`, `$geoWithin`, `$geoIntersects` |
@@ -38,117 +37,97 @@ Azure DocumentDB supports the standard MongoDB index types:
 
 Every collection automatically has an `_id` index.
 
-## The ESR Rule (Equality, Sort, Range)
+## Index filter predicates first; evaluate ordering separately
 
-When designing a compound index, order fields as:
+[Azure DocumentDB service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+describe in-memory sorting without index pushdown. The managed service also has
+[ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes),
+which support sort pushdown for particular index and query shapes. Inspect the
+index options (`getIndexes()`, including `storageEngine.enableOrderedIndexes`)
+and the exact plan before claiming a sort is index-backed. Community MongoDB's
+equality–sort–range (ESR) guideline and a local open-source DocumentDB plan do
+not establish that behavior on a managed cluster.
 
-1. **Equality** — fields with `$eq` / exact match
-2. **Sort** — fields in the `sort()` specification
-3. **Range** — fields with `$gt`, `$lt`, `$gte`, `$lte`, `$in`, `$ne`
+### Filter plus sort example
 
-### Example
-
-Query:
 ```javascript
 db.orders.find({ status: "shipped", region: "US", total: { $gt: 100 } })
          .sort({ createdAt: -1 });
 ```
 
-Recommended index:
+`status` and `region` are equality filters; `total` bounds a range. If those
+conditions together are selective, `{ status: 1, region: 1, total: 1 }` is a
+filter-index candidate. Check existing indexes and other queries that use the
+leading fields before proposing a new one. `createdAt` only orders this result;
+keep `.sort()` but don't append `createdAt` just to promise a sort-free plan.
+
+A pagination bound is different. In the following next-page query, `createdAt`
+and `_id` occur in **predicates** as well as in the stable sort:
+
 ```javascript
-db.orders.createIndex({ status: 1, region: 1, createdAt: -1, total: 1 });
-//                     └─ equality ──┘  └─ sort ─┘  └ range ┘
+db.orders.find({
+  customerId,
+  $or: [
+    { createdAt: { $lt: lastDate } },
+    { createdAt: lastDate, _id: { $lt: lastId } }
+  ]
+}).sort({ createdAt: -1, _id: -1 }).limit(50);
 ```
 
-Why each position matters:
-- Equality fields at the prefix narrow the index scan tightly.
-- A sort field that immediately follows the equality prefix lets the index
-  provide already-sorted results (no blocking in-memory sort).
-- Range fields go last because they expand into a range of index keys — any
-  equality or sort field placed after a range field cannot use the index.
-
-### Sort direction
-
-For a single sort field, direction doesn't matter — an index on
-`{ createdAt: 1 }` can serve `sort({ createdAt: -1 })` by scanning backwards.
-
-For **multi-field sorts**, the index direction must match the sort direction
-(or be the exact inverse). `{ a: 1, b: -1 }` serves `sort({ a: 1, b: -1 })` or
-`sort({ a: -1, b: 1 })`, but **not** `sort({ a: 1, b: 1 })`.
+Keep both branches so rows sharing a timestamp are neither skipped nor repeated
+at the page boundary on unchanged data. For example, test a filter index on
+`{ customerId: 1, createdAt: 1 }` for the customer and time bounds. Consider the
+`_id` bound if ties are common; measure both branches. These are predicate
+benefits, not evidence that the index serves the sort.
 
 ## Reading `explain("executionStats")`
 
-The planner output is your ground truth. Key fields:
+Use the actual plan from the target deployment. For summary-only reviews,
+identify the measurements needed; do not supply stages or numbers as though
+an explain ran. When a plan is available:
 
-| Field | What it means | Good |
-|---|---|---|
-| `stage` (winning plan) | `IXSCAN` = index scan, `COLLSCAN` = full scan, `FETCH` = load document after index | `IXSCAN` |
-| `indexName` | Which index was used | A purpose-built compound index, not a wildcard |
-| `totalKeysExamined` | Index entries visited | Close to `nReturned` |
-| `totalDocsExamined` | Documents loaded | Close to `nReturned` |
-| `nReturned` | Documents returned | — |
-| `executionTimeMillis` | Wall-clock time | Low and stable |
-| `SORT` stage present? | Blocking in-memory sort | Absent (sort served by index) |
-
-### Diagnostic ratios
-
-- `totalKeysExamined / nReturned` — selectivity of the index. Should be close
-  to 1. Much higher means the index is matching many keys that are later
-  filtered out; consider a more selective compound index.
-- `totalDocsExamined / nReturned` — how many documents the engine had to fetch
-  to satisfy the query. Close to 1 is ideal. Equal to `totalKeysExamined`
-  typically means a **covered query** is not happening — the engine is
-  fetching docs to resolve projection or unsupported fields.
+| Evidence | How to use it |
+|---|---|
+| `stage`, `inputStage`, `indexName` | Follow the chosen plan to identify scans, filters and fetches; record the actual index used. |
+| `totalKeysExamined`, `totalDocsExamined`, `nReturned` | Compare work with output. A high ratio is a prompt to inspect residual filters and limits, not proof of a missing index. Don't divide by zero. |
+| `executionTimeMillis` | Compare like-for-like runs on representative data. |
+| Separate `SORT` | Sorting work remains. An index scan elsewhere in the plan may only serve filtering. |
 
 ### Covered queries
 
-If the index contains every field referenced by the filter, sort, and
-projection, the planner can satisfy the query **without loading documents at
-all** — this is a covered query (`FETCH` stage absent, `totalDocsExamined = 0`).
+An eligible ordered index may allow the engine to return the requested fields
+without fetching documents. This is separate from index-backed sorting. Report
+coverage only when the observed plan and document-read statistics support it;
+don't widen a filter index just because a field appears in a projection.
 
-Covered queries are dramatically cheaper. They require:
-- Every field in `filter`, `sort`, and `projection` is in the index.
-- `_id` is explicitly excluded from the projection (or included in the index),
-  since `_id` is returned by default.
+## Common diagnoses
 
-```javascript
-db.orders.createIndex({ customerId: 1, status: 1, total: 1 });
-
-db.orders.find(
-  { customerId: "c1", status: "open" },
-  { _id: 0, total: 1 }          // explicitly exclude _id
-).explain("executionStats");    // FETCH stage absent → covered
-```
-
-## Common Diagnoses
-
-| Symptom in explain | Likely root cause | Fix |
-|---|---|---|
-| `COLLSCAN` in winning plan | No index supports the filter | Create an index following ESR |
-| Blocking `SORT` stage | Sort field not indexed (or wrong position) | Move sort field right after the equality prefix |
-| High `keysExamined / nReturned` | Index prefix not selective enough | Prepend a more selective equality field |
-| High `docsExamined / nReturned` with low `keysExamined` | Not a covered query; projection needs a field outside the index | Add the projected field to the index, or exclude it |
-| `IXSCAN` but slow | Large working set; index may not fit in memory | Scale tier / drop unused indexes to reclaim memory |
+| Symptom in explain | What to check |
+|---|---|
+| `COLLSCAN` | Is the filter selective enough to justify an index? Does an existing index support it? |
+| Separate `SORT` after filtering | Can a selective index reduce scan work before sorting? Are the index and query eligible for ordered-index pushdown? |
+| Many keys or documents examined for few results | Which predicates are applied by the scan, and which only after fetching documents? |
+| `IXSCAN` but high latency | Inspect downstream stages and representative execution times rather than assuming index use is sufficient. |
 
 ## Indexing Anti-Patterns
 
 - **Indexing every field "just in case"** — write amplification; planner
-  confusion. Index only fields you actually filter, sort, or enforce on.
+  confusion. Justify keys by their filter, constraint, or verified ordering benefit.
 - **Overlapping compound indexes** — `{a:1}` is redundant if `{a:1, b:1}`
   already exists and is used for your `a`-only queries.
 - **Indexing low-cardinality booleans alone** — `{active: 1}` where half the
   collection matches isn't selective enough to help. Combine with a more
   selective field.
 - **`$where` / JavaScript expressions** — cannot use indexes.
-- **`$text` without a text index** — errors; create a `textSearch` index first
-  (see `full-text-search/` rules).
+- **Confusing text and search indexes** — `$text` uses a text index, not the
+  separate search index used by the `$search` stage.
 - **Ignoring `$indexStats`** — indexes with zero hits in weeks are candidates
   for removal.
 
 ## Index Build Behaviour
 
-- Index creation on large collections runs in the **background** on Azure
-  DocumentDB; writes continue during the build.
+- Check the build mode before scheduling a large index build. Unique index
+  builds run in the foreground and block writes.
 - Progress can be monitored with `current_ops` (MCP) or
   `db.currentOp({ "command.createIndexes": { $exists: true } })` (mongosh).
 - Keep an eye on disk headroom — a large compound index can be tens of GB.
@@ -189,20 +168,15 @@ db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 });
 
 ## Verification Workflow
 
-1. **Before:** Run `explain("executionStats")` and record `stage`,
-   `totalKeysExamined`, `totalDocsExamined`, `nReturned`, `executionTimeMillis`.
-2. **Propose** an index following ESR, and explain why it fits the query.
-3. **Get user approval** before creating the index.
-4. **Create** the index and wait for the background build to finish.
-5. **After:** Re-run the same explain. Expect `IXSCAN`, no blocking `SORT`,
-   and `keysExamined ≈ docsExamined ≈ nReturned`.
-6. **Monitor** with `$indexStats` over the following week; drop the index if
-   unused.
+1. **Before:** record the actual plan and available scan, sort, and timing metrics.
+2. **Propose** an index, naming which predicates it could serve and the write cost.
+3. **Get user approval** before creating it; wait for the build to complete.
+4. **After:** compare the same query, including sort, projection and limit. Report
+   measured changes in filtering and sorting separately, including no improvement.
+5. **Monitor** usage across the workload before considering an index for removal.
 
 ## References
 
-- MongoDB documentation: [Indexes](https://www.mongodb.com/docs/manual/indexes/),
-  [ESR rule](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/),
-  [`explain` results](https://www.mongodb.com/docs/manual/reference/explain-results/)
-- Azure DocumentDB: [Overview](https://learn.microsoft.com/azure/documentdb/),
-  [MQL compatibility](https://learn.microsoft.com/azure/documentdb/compatibility-query-language)
+- [Indexing in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/indexing)
+- [General indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)

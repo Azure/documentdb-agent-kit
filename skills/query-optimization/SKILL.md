@@ -1,13 +1,16 @@
 ---
 name: documentdb-query-optimization
-description: Query and aggregation-pipeline optimization rules for Azure DocumentDB — using `explain("executionStats")` to verify index usage and avoid `COLLSCAN`. Use when reviewing a specific query, diagnosing a slow query, or validating that an index is actually being used. For full index-design workflow, see the `documentdb-query-optimizer` skill.
+description: Query and aggregation-pipeline optimization rules for Azure DocumentDB — using `explain("executionStats")` to distinguish index use for filtering from sorting. Use when reviewing a specific query, diagnosing a slow query, or validating that an index is actually being used. For full index-design workflow, see the `documentdb-query-optimizer` skill.
 license: MIT
 ---
 
 # Query & Aggregation Optimization — Azure DocumentDB
 
-Best-practice rules for writing queries that can actually use indexes. For the full diagnostic workflow (explain output interpretation, ESR compound index design, covered queries, anti-patterns), see the `documentdb-query-optimizer` skill.
+An index that narrows a filter need not provide the requested sort order.
+For predicate-based index design and full plan diagnosis, see the
+`documentdb-query-optimizer` skill. In a summary-only review, give a candidate
+and say what the plan would need to show; do not run tools or invent results.
 
 ## Rules
 
-- [query-explain-plan](query-explain-plan.md) — Use `explain("executionStats")` to verify index usage; watch `keysExamined` / `docsExamined` vs `nReturned`; avoid `COLLSCAN`.
+- [query-explain-plan](query-explain-plan.md) — Inspect scan work and sorting independently in the actual plan.

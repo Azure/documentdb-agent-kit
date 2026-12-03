@@ -4,116 +4,73 @@
 
 ## Why it matters
 
-Most queries fall into a handful of shapes. Matching the query shape to a good index shape is mechanical once you recognize the pattern. Use this as a lookup table — find the row that matches your query, copy the index shape, adapt field names.
-
-All shapes below follow the **ESR rule** (Equality → Sort → Range). For deeper reasoning, see [index-compound-esr](index-compound-esr.md) and `query-optimizer/references/core-indexing-principles.md`.
+These are candidates for **managed Azure DocumentDB**, not instructions to create every index shown. The ordinary query examples below are **filter-index candidates**, not ordered-index designs. With a traditional index, sorting remains in memory. An ordered index can supply eligible ordering; see the [worked example](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules). Fields that occur only in `.sort()` do not make a filter more selective.
 
 ## Pattern → index cookbook
 
 ### 1. Equality + Sort
 
 ```javascript
-// Query
 db.orders.find({ status: "shipped" }).sort({ createdAt: -1 });
-
-// Index
-db.orders.createIndex({ status: 1, createdAt: -1 });
+db.orders.createIndex({ status: 1 });  // candidate only if the filter is selective enough
 ```
 
 ### 2. Multi-equality
 
 ```javascript
-db.orders.find({ status: "shipped", region: "US" });
-db.orders.createIndex({ status: 1, region: 1 });
-
-// If you usually add a sort:
 db.orders.find({ status: "shipped", region: "US" }).sort({ createdAt: -1 });
-db.orders.createIndex({ status: 1, region: 1, createdAt: -1 });
+db.orders.createIndex({ status: 1, region: 1 });
 ```
 
-**Selectivity ordering:** Among multiple `$eq` filters, put the field with the fewest matching documents first. This narrows the candidate set earlier and reduces work for subsequent filters.
+Choose key order with other frequent filter prefixes in mind. Check the actual plan and data distribution; cardinalities alone do not tell you how many entries the engine examined.
+
+### 3. Mixed equality — `$eq` and `$in`
 
 ```javascript
-// Collection: 1M orders, 10 customers (100K each), 2 statuses (500K each)
-db.orders.find({ customerId: "cust1", status: "active" });
-
-// ✅ Correct: customerId first (100K candidates → filters to ~50K)
+db.orders.find({ customerId: "cust123", status: { $in: ["pending", "processing"] } })
+         .sort({ createdAt: -1 });
 db.orders.createIndex({ customerId: 1, status: 1 });
-
-// ❌ Wrong: status first (500K candidates → filters to ~50K)
-db.orders.createIndex({ status: 1, customerId: 1 });
-```
-
-General selectivity guidance (typical defaults — actual cardinality depends on the collection, so sanity-check with a quick distinct-count):
-- **High** (few matches): `userId`, `orderId`, `email`, `SKU`
-- **Medium**: `customerId`, `productId`
-- **Low** (many matches): `status`, `category`, `country`
-
-### 3. Mixed equality — `$eq` before `$in`
-
-When some filters are exact equality (`$eq`) and others are `$in`, put exact equality fields first. `$in` behaves like a bounded multi-equality / range; under ESR, place it after pure equality and (when present) the sort field.
-
-```javascript
-db.orders.find({
-  customerId: "cust123",                         // exact equality
-  status: { $in: ["pending", "processing"] }     // $in — place after $eq
-}).sort({ createdAt: -1 });
-
-// ✅ Correct: $eq → sort → $in
-db.orders.createIndex({ customerId: 1, createdAt: -1, status: 1 });
-
-// ❌ Wrong: $in first
-db.orders.createIndex({ status: 1, customerId: 1, createdAt: -1 });
 ```
 
 ### 4. Equality + Range
 
 ```javascript
 db.orders.find({ status: "open", total: { $gt: 100 } });
-db.orders.createIndex({ status: 1, total: 1 });   // equality first, range last
+db.orders.createIndex({ status: 1, total: 1 });
 ```
 
-### 5. Range + Sort (sort on same field as range)
+### 5. Range + Sort on the same field
 
 ```javascript
 db.orders.find({ createdAt: { $gte: ISODate("2024-01-01") } }).sort({ createdAt: -1 });
-db.orders.createIndex({ createdAt: -1 });        // one field serves both
+db.orders.createIndex({ createdAt: 1 });  // for the date bound, not ordered output
 ```
 
-### 6. Range + Sort (sort on different field)
+### 6. Range + Sort on different fields
 
 ```javascript
-// This shape cannot avoid a SORT without careful design.
 db.orders.find({ total: { $gt: 100 } }).sort({ createdAt: -1 });
-
-// Best option: if the result set is small, sort is cheap.
 db.orders.createIndex({ total: 1 });
-
-// Better option if volumes are large: add a bucketed equality field (e.g. status,
-// tier, region) and fall back to equality+sort pattern (#1).
-db.orders.find({ status: "open", total: { $gt: 100 } }).sort({ createdAt: -1 });
-db.orders.createIndex({ status: 1, createdAt: -1, total: 1 });  // ESR
 ```
+
+Do not add another filter just to make an index fit: it changes which orders qualify.
 
 ### 7. Equality + Sort + Range
 
 ```javascript
 db.orders.find({ status: "shipped", region: "US", total: { $gt: 100 } })
          .sort({ createdAt: -1 });
-db.orders.createIndex({ status: 1, region: 1, createdAt: -1, total: 1 });
-//                     └── equality ──┘        └ sort ┘     └ range ┘
+db.orders.createIndex({ status: 1, region: 1, total: 1 });
 ```
 
 ### 8. Array containment
 
 ```javascript
 db.products.find({ tags: "wireless" });
-db.products.createIndex({ tags: 1 });                 // multikey index
+db.products.createIndex({ tags: 1 });
 
-// With a scalar filter — put the array field last (only one array per compound):
-db.products.find({ category: "Electronics", tags: "wireless" })
-           .sort({ price: 1 });
-db.products.createIndex({ category: 1, price: 1, tags: 1 });
+db.products.find({ category: "Electronics", tags: "wireless" }).sort({ price: 1 });
+db.products.createIndex({ category: 1, tags: 1 });  // one array field
 ```
 
 **Partial indexes on array fields.** When an array field can grow large, two distinct patterns use a `partialFilterExpression` for different reasons:
@@ -248,15 +205,9 @@ See the `vector-search/` rules:
 
 ## Always verify
 
-Run `explain("executionStats")` after creating the index and check:
-
-- Winning plan starts with `IXSCAN`, not `COLLSCAN`.
-- No blocking `SORT` stage.
-- `keysExamined ≈ docsExamined ≈ nReturned`.
-
-See `query-optimizer/references/core-indexing-principles.md` for the full diagnostic ratio table.
+Compare `explain("executionStats")` and repeated timings on the target workload. Check result correctness and ordering, filter selectivity, examined work and write/storage cost. For a traditional index, expect sorting to remain in memory. For an ordered index, inspect how much of the requested ordering the selected path supplies. The absence of one stage label alone does not establish an index-ordered result.
 
 ## References
 
-- `query-optimizer/references/core-indexing-principles.md`
+- [Core indexing principles](../query-optimizer/references/core-indexing-principles.md)
 - [MongoDB compound indexes](https://www.mongodb.com/docs/manual/core/index-compound/)

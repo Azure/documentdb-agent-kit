@@ -45,7 +45,7 @@ jobs:
         working-directory: testing
         # These scenarios override the container fixture with a no-op, so they
         # run with no Docker, no credentials and no network.
-        run: python -m pytest -ra scenarios/token-accounting scenarios/evals-config scenarios/portable-cli
+        run: python -m pytest -ra scenarios/token-accounting scenarios/evals-config scenarios/portable-cli scenarios/managed-sort-guidance
 
   windows:
     name: Windows portable CLI contracts

@@ -4,27 +4,49 @@
 
 ## Why it matters
 
-Guessing query performance is unreliable. `explain("executionStats")` reveals whether a query used an index (`IXSCAN`), did a collection scan (`COLLSCAN`), was targeted to a shard, or was scatter-gather. Use it as part of PR review for any new hot-path query.
+For a sorted query on managed Azure DocumentDB, ask two questions: which index,
+if any, narrows the filter, and how are the remaining documents ordered? A plan
+can use an index and still sort in memory.
 
 ## Incorrect
 
 ```javascript
-// Ship it, hope it's fast in prod.
-const results = await db.orders.find(filter).sort(sort).toArray();
+// An index exists on { customerId: 1, createdAt: -1 }, so assume no sort work.
+const results = await db.orders.find({ customerId }).sort({ createdAt: -1 }).toArray();
 ```
+
+The index definition isn't an execution plan. The same applies to a local
+open-source DocumentDB plan or community MongoDB's equality–sort–range advice:
+neither proves how this managed query runs.
 
 ## Correct
 
+In a summary-only review, identify `customerId` as a filter and `createdAt` as
+an ordering requirement. A selective customer filter may reduce sort input;
+without runtime evidence, do not report an index used, a `SORT` removed, or a
+latency improvement.
+
+When live verification is authorized, run the **exact production query shape**
+(including its projection and limit, if any) against representative data:
+
 ```javascript
-const plan = await db.orders.find(filter).sort(sort).explain("executionStats");
-// Review:
-//  - winningPlan.stage: IXSCAN (good) vs COLLSCAN (bad)
-//  - executionStats.totalDocsExamined vs nReturned (ratio close to 1 is ideal)
-//  - shards[]: all shards hit => scatter-gather, fix with shard key in filter
+const plan = await db.orders.find({ customerId }).sort({ createdAt: -1 }).explain("executionStats");
 ```
 
-Automate in CI with a small harness that asserts `totalDocsExamined / nReturned < threshold` for critical queries.
+- Inspect the whole winning plan: what index and predicates does the scan use?
+  A separate `SORT` means sorting work remains; `IXSCAN` alone doesn't answer that question.
+- Compare keys and documents examined, rows returned and elapsed time where
+  available. For an approved change, compare before and after with the same inputs.
+- On a sharded collection, inspect the shards actually reached, if reported.
+  Do not assume a filter was targeted from the index name.
+- Managed service limits describe in-memory sorting without index pushdown.
+  Eligible ordered indexes have their own pushdown rules. Verify the index type
+  and observed ordering rather than promising a sort-free plan from the key pattern.
+
+For repeatable CI comparisons use a representative fixture and a workload-specific
+budget, not a universal scan ratio or a required stage name.
 
 ## References
 
-- MongoDB [`explain()`](https://www.mongodb.com/docs/manual/reference/method/cursor.explain/) docs
+- [Azure DocumentDB indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)

@@ -6,7 +6,7 @@
 
 Each index pays a recurring cost — **every insert, update, and delete updates every relevant index**, and indexes consume disk and working-set memory. Adding indexes looks free in isolation; the bill arrives at write time. A healthy collection typically has **5–15 purpose-built indexes**. Well past that, write throughput drops and the planner starts making worse choices.
 
-Don't "index every field just in case". Index the fields queries actually filter, sort, or enforce uniqueness on, and drop what's unused.
+Don't "index every field just in case". Prefer fields that filter rows or enforce a required constraint. A display-order field is not a selective predicate; justify widening an index for ordering separately using the [ordered-index eligibility and plan checks](index-compound-esr.md).
 
 ## Incorrect
 

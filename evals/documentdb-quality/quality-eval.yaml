@@ -191,9 +191,9 @@ stimuli:
 
       Why is it slow, and what should I do about it?
     rubric:
-      - Establishes the cause with explain() or measurement before prescribing a fix
-      - Recommends a compound index and gets the key ORDER right (equality before sort)
-      - Explains why that order matters rather than only asserting it
+      - Explains how to establish the cause using the actual explain plan and workload measurement; requests missing evidence instead of asserting an observed cause
+      - Distinguishes the status and customer_id filters from the created_at display order; compares filter-index candidates against the existing indexes and workload
+      - Requests the index options and exact managed execution plan before claiming sort pushdown; distinguishes ordered-index eligibility from an observed result and explains why a remaining sort need not mean filter optimization failed
       - Mentions the cost of the index (writes, storage) or when it would not help
     graders:
       - *quality_panel
