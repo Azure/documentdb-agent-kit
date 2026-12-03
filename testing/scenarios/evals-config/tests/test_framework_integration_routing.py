@@ -138,6 +138,27 @@ def test_ambiguity_conflict_and_no_silent_fallback_contracts():
         assert contract in prose
 
 
+def test_llamaindex_ts_discloses_archived_deprecated_source_in_route_and_handoff():
+    row = next(line for line in _text().splitlines() if line.startswith("| LlamaIndex — TypeScript |"))
+    assert "historical, archived framework-owned" in row
+    assert "deprecated and no longer maintained" in row
+    for contract in (
+        "LlamaIndex TypeScript source status observed 2026-12-02",
+        "LlamaIndexTS repository was archived on April 30, 2026 and is read-only",
+        'explicitly says the package is "deprecated and no longer maintained."',
+        "do not present it as an actively maintained integration",
+        "This status does not establish that all LlamaIndex TypeScript integrations are unsupported",
+        "ask before proposing an alternative",
+        "For LlamaIndex TypeScript, include the archived repository and "
+        "deprecated/no-longer-maintained package status in the handoff",
+    ):
+        assert contract in _prose()
+    assert (
+        "https://github.com/run-llama/LlamaIndexTS/blob/"
+        "ba24377def1b056f7eae066247e9ae1230509164/packages/providers/storage/azure/package.json"
+    ) in _links(_text())
+
+
 def test_identification_does_not_claim_install_runtime_or_live_verification():
     prose = _prose()
     for contract in (

@@ -34,7 +34,7 @@ only**, not installation instructions, version pins, or a tested support matrix.
 | LangChain — Python | Microsoft [Build RAG applications](https://learn.microsoft.com/en-us/azure/documentdb/build-rag-applications); framework [API reference](https://reference.langchain.com/python/langchain-azure-cosmosdb/_vectorstore_documentdb/AzureDocumentDBVectorSearch) | `langchain-azure-cosmosdb` / `AzureDocumentDBVectorSearch` |
 | LangChain — JavaScript / TypeScript | Framework [Azure DocumentDB integration](https://docs.langchain.com/oss/javascript/integrations/vectorstores/azure_documentdb); Microsoft [TypeScript agent quickstart](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-agent-nodejs) | `@langchain/azure-cosmosdb` / `AzureDocumentDBVectorStore` |
 | LlamaIndex — Python | Microsoft [Query a knowledge base](https://learn.microsoft.com/en-us/azure/documentdb/query-knowledge-base) | `llama-index-vector-stores-azurecosmosmongo` / `AzureCosmosDBMongoDBVectorSearch` |
-| LlamaIndex — TypeScript | Microsoft's hub links the framework-owned [Azure provider source](https://github.com/run-llama/LlamaIndexTS/tree/main/packages/providers/storage/azure), not a Microsoft TypeScript walkthrough | `@llamaindex/azure` / `AzureCosmosDBMongoDBVectorStore` |
+| LlamaIndex — TypeScript | Microsoft's hub links the historical, archived framework-owned [Azure provider source](https://github.com/run-llama/LlamaIndexTS/tree/main/packages/providers/storage/azure), not a Microsoft TypeScript walkthrough; package manifest marks it deprecated and no longer maintained (see below) | `@llamaindex/azure` / `AzureCosmosDBMongoDBVectorStore` |
 
 Use the exact identifiers from the selected reference, even when they retain
 historical Cosmos/Mongo names. In particular, the LlamaIndex TypeScript Mongo
@@ -55,6 +55,14 @@ The LlamaIndex Python how-to says its vector store integration is Python-only
 and also suggests a TypeScript driver fallback, while Microsoft's hub lists
 the TypeScript Mongo store and links its framework-owned implementation.
 
+**LlamaIndex TypeScript source status observed 2026-12-02:** the linked
+LlamaIndexTS repository was archived on April 30, 2026 and is read-only. Its
+[Azure provider package manifest](https://github.com/run-llama/LlamaIndexTS/blob/ba24377def1b056f7eae066247e9ae1230509164/packages/providers/storage/azure/package.json)
+explicitly says the package is "deprecated and no longer maintained."
+Retain this historical source route, but do not present it as an actively
+maintained integration. This status does not establish that all LlamaIndex
+TypeScript integrations are unsupported; ask before proposing an alternative.
+
 For a JS/TS request, explain this documentation mismatch and use the
 language-specific row above. Do not infer that the requested integration is
 unsupported from a Python walkthrough's scope. Recheck the linked sources
@@ -70,7 +78,9 @@ a source implementation is not proof of a working released package/runtime.
 
 Return the requested framework/language, the managed-service target, the
 selected official link(s), the package/class identification, and any source
-conflict or remaining gap. Attribute kit routing to
+conflict or remaining gap. For LlamaIndex TypeScript, include the archived
+repository and deprecated/no-longer-maintained package status in the handoff.
+Attribute kit routing to
 `documentdb-framework-integrations` and integration details to their linked
 Microsoft or framework-owned source, not to an MCP observation.
 
