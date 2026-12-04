@@ -33,6 +33,4 @@ That January 31 event falls in February in UTC. For the current instant, use `da
 
 ## References
 
-- [BSON specification: UTC datetime](https://bsonspec.org/spec.html)
-- [Dates and Times in PyMongo](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/data-formats/dates-and-times/)
-- [Azure DocumentDB (with MongoDB compatibility) query language support](https://learn.microsoft.com/en-us/azure/documentdb/compatibility-query-language)
+- Azure DocumentDB (with MongoDB compatibility) range queries: [`$gte` includes the lower bound](https://learn.microsoft.com/en-us/documentdb/query/operators/comparison-query/$gte); [`$lt` excludes the upper bound](https://learn.microsoft.com/en-us/documentdb/query/operators/comparison-query/$lt).

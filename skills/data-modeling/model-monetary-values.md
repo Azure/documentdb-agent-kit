@@ -37,6 +37,5 @@ For minor units, use the currency's scale: 2510 represents 25.10 USD but 2510 JP
 
 ## References
 
-- [Model Monetary Data (MongoDB)](https://www.mongodb.com/docs/manual/tutorial/model-monetary-data/)
-- [PyMongo Decimal128](https://pymongo.readthedocs.io/en/stable/api/bson/decimal128.html)
+- [Increment or decrement a numeric field with `$inc` in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/en-us/documentdb/query/operators/field-update/$inc)
 - [ISO 4217 currency codes and minor units (SIX, XML)](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)
