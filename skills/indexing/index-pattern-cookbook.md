@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-These are candidates for **managed Azure DocumentDB (with MongoDB compatibility)**, not instructions to create every index shown. The ordinary query examples below are **filter-index candidates**, not ordered-index designs. With a traditional index, sorting remains in memory. An ordered index can supply eligible ordering; see the [worked example](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules). Fields that occur only in `.sort()` do not make a filter more selective.
+These are alternatives for **Azure DocumentDB (with MongoDB compatibility)**, not a list of indexes to create. Unless ordered options are shown, the ordinary query examples propose keys for filtering, not sort pushdown. Where order matters, compare an explicitly ordered candidate against the [compound index rules](index-compound-esr.md); inspect the actual index options and plan.
 
 ## Pattern → index cookbook
 
@@ -12,7 +12,9 @@ These are candidates for **managed Azure DocumentDB (with MongoDB compatibility)
 
 ```javascript
 db.orders.find({ status: "shipped" }).sort({ createdAt: -1 });
-db.orders.createIndex({ status: 1 });  // candidate only if the filter is selective enough
+db.orders.createIndex({ status: 1 });  // filter-only candidate if status is selective
+// Alternative for ordering within one status:
+db.orders.createIndex({ status: 1, createdAt: -1 }, { storageEngine: { enableOrderedIndexes: true } });
 ```
 
 ### 2. Multi-equality
@@ -60,8 +62,15 @@ Do not add another filter just to make an index fit: it changes which orders qua
 ```javascript
 db.orders.find({ status: "shipped", region: "US", total: { $gt: 100 } })
          .sort({ createdAt: -1 });
-db.orders.createIndex({ status: 1, region: 1, total: 1 });
+// ESR: prioritize reading matches in date order within the two fixed equality keys.
+db.orders.createIndex({ status: 1, region: 1, createdAt: -1, total: 1 },
+                      { storageEngine: { enableOrderedIndexes: true } });
+// ERS: prioritize a selective total range; dates restart at each different total.
+db.orders.createIndex({ status: 1, region: 1, total: 1, createdAt: -1 },
+                      { storageEngine: { enableOrderedIndexes: true } });
 ```
+
+Compare these alternatives on the **same query**. ESR is a sort-priority candidate, not proof the suffix-only sort is pushed down. With ERS, compare the narrower filter-only key without `createdAt` if a separate sort is acceptable.
 
 ### 8. Array containment
 

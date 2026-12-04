@@ -5,8 +5,8 @@
 ## Why it matters
 
 An index can narrow the rows that need sorting without supplying the order.
-On managed Azure DocumentDB (with MongoDB compatibility), design for selective predicates first; a sort key
-alone doesn't establish that an index will avoid an in-memory sort.
+On Azure DocumentDB (with MongoDB compatibility), ask which cost matters here:
+locating the matches or sorting them. The same index may help one or both.
 
 ## Incorrect
 
@@ -22,7 +22,9 @@ index was used nor how much time the sort took.
 ## Correct
 
 Consider `{ customerId: 1, status: 1 }` **for filtering** if that combination
-is selective and no existing index already serves it. Keep the requested sort.
+is selective and no existing index already serves it. If sorting is costly,
+compare an ordered `{ customerId: 1, status: 1, createdAt: -1 }`: the two
+single-value equality filters fix the prefix before the date. Keep the requested sort.
 For offline advice, stop at the candidate and state what remains unverified.
 For authorized live verification, inspect index definitions and compare the
 same query before and after an approved change:

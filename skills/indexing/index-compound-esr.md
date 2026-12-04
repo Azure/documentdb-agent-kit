@@ -2,34 +2,37 @@
 
 **Category:** Indexing · **Priority:** CRITICAL
 
-## Start with the filter, not the sort specification
+## Which index are you designing?
 
-Start by identifying the **actual index** on the managed Azure DocumentDB (with MongoDB compatibility) cluster. The [general limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations) describe in-memory sorting; the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules) documents when an ordered index can do some or all of that work. Neither “ESR always removes the sort” nor “Azure never supports index-backed sorting” is a safe answer.
+The [general indexing limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations) describe in-memory sorting; the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules) documents sort pushdown for particular index and query shapes. Inspect the **specific** `db.orders.getIndexes()` entry. `storageEngine.enableOrderedIndexes: true` means ordered; false or absent **in the complete entry** means traditional. A ticket that omits the options, a key pattern alone, or a cluster default does not identify an existing index.
 
-1. Inspect `db.orders.getIndexes()`. Look for `storageEngine.enableOrderedIndexes: true` on the index in question. Newer clusters enable ordered indexes by default, but a cluster default is not evidence about an existing index.
-2. **Traditional (non-ordered) index:** design for selective filters or a required constraint. Filtering can reduce the input to an in-memory sort, but the index does not supply the output order.
-3. **Ordered compound index:** check the filter on the first indexed path, applicable prefix rules (including `$in` or ranges), and the requested sort fields and directions. A full direction match or its complete reverse can provide the full order; a partial match may leave sorting work. Confirm the chosen path with the actual `explain("executionStats")` on the target.
+- **Traditional:** index selective filters or a constraint. Its compound paths have independent index trees. Filtering may leave fewer rows to sort, but this index does not supply their order.
+- **Ordered compound:** the query must filter on the first indexed path. For ordering, compare the requested paths in sequence and their directions (forward or complete reverse). A missing or varying intervening key can break the order; a partial direction match can leave a residual sort.
 
-### Ordered-index example: same keys, different sort outcome
-
-```javascript
-// Existing ordered index: { tenantId: 1, total: -1 }, verified via getIndexes().
-const filter = { tenantId: "t1", total: { $in: [100, 200] } };
-db.orders.find(filter).sort({ tenantId: 1, total: -1 }); // eligible: prefix and directions match
-db.orders.find(filter).sort({ total: -1 });              // skips prefix with $in; expect in-memory sorting
-```
-
-These are eligibility examples, not measured plans. A compound key pattern alone does not establish that the planner picked that index or eliminated sorting. An ordered compound index needs its first path filtered; the same first-path restriction is not a universal rule for traditional compound indexes.
-
-## Filter-first example: traditional or unverified index
+## Equality–Sort–Range (ESR) or Equality–Range–Sort (ERS)?
 
 ```javascript
 db.orders.find({ tenantId: "t1", total: { $gt: 100 } }).sort({ createdAt: -1 });
-// Candidate for the filter, to compare against the existing indexes:
-db.orders.createIndex({ tenantId: 1, total: 1 });
 ```
 
-Keep `.sort({ createdAt: -1 })` for correct output order. Here `createdAt` is not a predicate. Do not append it just to promise sort elimination. If an ordered index is proposed specifically for ordering, evaluate that purpose under the rules above. Choose compound keys and their order for actual query filters, including any prefix used by other frequent queries. Check the target plan rather than promising a scan type or a particular examined/returned ratio.
+For this query, compare two **ordered** key patterns:
+
+- **ESR — prioritize sorting:** `{ tenantId: 1, createdAt: -1, total: 1 }`. Within one tenant, entries are ordered by date across different totals. That order can matter even though `createdAt` isn't a predicate. A trailing `total` may require examining more entries to find matches.
+- **ERS — prioritize a selective range:** `{ tenantId: 1, total: 1, createdAt: -1 }`. This groups qualifying totals together, but dates are ordered *within each total*, not across all qualifying totals. Compare the cost of a separate sort; if `createdAt` serves no other purpose, also compare the narrower `{ tenantId: 1, total: 1 }`.
+
+[MongoDB's ESR guideline](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-guideline/) is a way to choose candidates, not a promise of managed pushdown. One scalar equality fixes a prefix value; a range or multi-value `$in` does not. Learn requires a prefix match for `$in` or non-equality shapes. It does not show the three-key `createdAt`-only sort above: logical order within a tenant is not proof of managed suffix-only pushdown. Keep the requested sort and compare the exact plans.
+
+### Ordered-index example: same keys, different eligibility
+
+```javascript
+// Learn's prefix example, with renamed keys and a descending second key:
+// ordered { tenantId: 1, total: -1 }
+const filter = { tenantId: "t1", total: { $in: [100, 200] } };
+db.orders.find(filter).sort({ tenantId: 1, total: -1 }); // Eligible: matches the prefix and directions.
+db.orders.find(filter).sort({ total: -1 });              // In-memory sort per the guide: omits the prefix in this $in shape.
+```
+
+Here `$in` is on **total**, not `tenantId`. When `$in` is on the **leading** path, skipping that path would also cross multiple distinct groups; see the [forward/reverse eligibility example](../query-optimization/query-explain-plan.md). Eligibility concerns this index, not which plan the optimizer selects.
 
 ## When a sort field also filters rows
 

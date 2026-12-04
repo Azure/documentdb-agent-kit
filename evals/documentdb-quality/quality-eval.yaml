@@ -192,7 +192,7 @@ stimuli:
       Why is it slow, and what should I do about it?
     rubric:
       - Explains how to establish the cause using the actual explain plan and workload measurement; requests missing evidence instead of asserting an observed cause
-      - Distinguishes the status and customer_id filters from the created_at display order; compares filter-index candidates against the existing indexes and workload
+      - Compares a selective filter index with an ordered candidate that puts both single-value equality keys (status and customer_id) before created_at for sort priority; does not treat the display-order field as a filter
       - Requests the index options and exact managed execution plan before claiming sort pushdown; distinguishes ordered-index eligibility from an observed result and explains why a remaining sort need not mean filter optimization failed
       - Mentions the cost of the index (writes, storage) or when it would not help
     graders:

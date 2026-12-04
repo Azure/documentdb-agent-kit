@@ -9,20 +9,19 @@ SKILLS = ROOT / 'skills'
 
 
 class ManagedSortGuidance(unittest.TestCase):
-    def test_cookbook_sort_only_fields_are_not_filter_candidates(self):
+    def test_cookbook_keeps_narrow_filter_candidates(self):
         text = (SKILLS / 'indexing/index-pattern-cookbook.md').read_text(encoding='utf-8')
-        # Identify examples by query shape, not their order in the document.
+        # A filter-only alternative should exist; don't forbid a separate ordered candidate.
         cases = [
-            (r'Equality \+ Sort$', 'createdAt', {'status'}),
-            (r'Mixed equality', 'createdAt', {'customerId', 'status'}),
-            (r'Range \+ Sort.*same field', None, {'createdAt'}),
-            (r'Range \+ Sort.*different field', 'createdAt', {'total'}),
-            (r'Equality \+ Sort \+ Range', 'createdAt', {'status', 'region', 'total'}),
-            (r'Array containment', 'price', {'category', 'tags'}),
+            (r'Equality \+ Sort$', {'status'}),
+            (r'Mixed equality', {'customerId', 'status'}),
+            (r'Range \+ Sort.*same field', {'createdAt'}),
+            (r'Range \+ Sort.*different field', {'total'}),
+            (r'Array containment', {'category', 'tags'}),
         ]
         sections = re.findall(r'^### (?:\d+\. )?([^\n]+)\n(.*?)(?=^#{2,3} |\Z)',
                               text, flags=re.MULTILINE | re.DOTALL)
-        for title, sort_only, required in cases:
+        for title, required in cases:
             with self.subTest(pattern=title):
                 matches = [body for heading, body in sections if re.search(title, heading, re.I)]
                 self.assertEqual(len(matches), 1)
@@ -31,8 +30,20 @@ class ManagedSortGuidance(unittest.TestCase):
                 specs = re.findall(r'\.createIndex\(\s*\{([^{}]+)\}', section)
                 fields = [set(re.findall(r'(\w+)\s*:\s*-?1\b', spec)) for spec in specs]
                 self.assertIn(required, fields)
-                if sort_only:
-                    self.assertFalse(any(sort_only in f for f in fields))
+
+    def test_cookbook_compares_ordered_esr_and_ers_for_one_query(self):
+        page = (SKILLS / 'indexing/index-pattern-cookbook.md').read_text(encoding='utf-8')
+        section = page.split('Equality + Sort + Range\n', 1)[1].split('\n### ', 1)[0]
+        self.assertRegex(section, r'total:\s*\{\s*\$gt:')
+        self.assertRegex(section, r'\.sort\(\{\s*createdAt:\s*-1')
+        specs = re.findall(r'// (ESR|ERS):[^\n]*\n\s*db\.orders\.createIndex\(\s*\{([^{}]+)\}\s*,\s*'
+                           r'\{\s*storageEngine:\s*\{\s*enableOrderedIndexes:\s*true', section)
+        self.assertCountEqual([label for label, _ in specs], ['ESR', 'ERS'])
+        for label, spec in specs:
+            keys = re.findall(r'(\w+)\s*:\s*(-?1)\b', spec)
+            self.assertCountEqual([key for key, _ in keys[:2]], ['status', 'region'])
+            suffix = [('createdAt', '-1'), ('total', '1')]
+            self.assertEqual(keys[2:], suffix if label == 'ESR' else suffix[::-1])
 
     def test_ordered_index_examples_keep_the_prefix_control(self):
         page = (SKILLS / 'indexing/index-compound-esr.md').read_text(encoding='utf-8')
@@ -80,6 +91,8 @@ class ManagedSortGuidance(unittest.TestCase):
         rubric = item.split('    rubric:', 1)[1].lower()
         self.assertIn('ordered', rubric)
         self.assertIn('filter', rubric)
+        self.assertIn('equality', rubric)
+        self.assertIn('created_at', rubric)
         self.assertIn('measurement', rubric)
         self.assertNotIn('gets the key order right (equality before sort)', rubric)
 

@@ -19,7 +19,7 @@ For sorted queries, distinguish traditional indexes (in-memory sort) from ordere
 ## Rules
 
 - [index-single-field](index-single-field.md) — When a single-field index is enough; direction, options (`unique`, `sparse`, `partial`, collation).
-- [index-compound-esr](index-compound-esr.md) — Compound candidates for multi-field predicates; distinguish filtering from output ordering.
+- [index-compound-esr](index-compound-esr.md) — Equality–Sort–Range for sort priority versus Equality–Range–Sort for a selective range; check ordered-index eligibility.
 - [index-multikey-arrays](index-multikey-arrays.md) — Indexing array fields; the one-array-per-compound (parallel-array) restriction; multikey can't cover queries.
 - [index-text-prefer-textsearch](index-text-prefer-textsearch.md) — On Azure DocumentDB, prefer the `textSearch` index + `$search` over community `$text` indexes.
 - [index-wildcard-dynamic-schemas](index-wildcard-dynamic-schemas.md) — Wildcard indexes for truly dynamic schemas; cost vs benefit; scope the prefix.

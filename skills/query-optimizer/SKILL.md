@@ -1,12 +1,12 @@
 ---
 name: documentdb-query-optimizer
 description: >-
-  Help with MongoDB-compatible query optimization and indexing on managed Azure
-  DocumentDB. Use only when the user asks for optimization or
+  Help with query optimization and indexing on Azure DocumentDB (with MongoDB compatibility).
+  Use only when the user asks for optimization or
   performance: "How do I optimize this query?", "How do I index this?", "Why is
   this query slow?", "Can you fix my slow queries?", etc. Do not invoke for
-  general query writing unless user asks for performance or index help. Prefer
-  indexes for selective filters. Use DocumentDB MCP only for authorized live diagnostics.
+  general query writing unless user asks for performance or index help. Compare
+  indexes for selective filters and for ordering. Use DocumentDB MCP only for authorized live diagnostics.
 allowed-tools: mcp__documentdb__*
 ---
 
@@ -176,9 +176,10 @@ assumed explain response.
 
 ### Step 4: Recommend
 
-Start with selective **filter predicates**, including a range bound used for keyset
-pagination. Keep the requested sort and tie-breaker in the query. A field that
-only orders results is not, by itself, a reason to append it to the index.
+For an ordered compound candidate, start with single-value equality keys. If avoiding
+sort work is the priority, try **Equality–Sort–Range (ESR)**. If a tight range
+can eliminate most candidates, compare **Equality–Range–Sort (ERS)** or a narrower
+filter-only index and budget for sorting. Keep the query's sort and tie-breaker.
 
 [Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 describe in-memory sorting without index pushdown. The more specific
@@ -206,8 +207,9 @@ db.orders.find({ status: "shipped", region: "US" }).sort({ date: -1 })
 **Summary-only:** `status` and `region` filter orders; `date` only orders the
 matches. If the combination is selective and existing indexes do not already
 serve it, consider `{ status: 1, region: 1 }` to find the matching orders with
-less scanning. Keep `.sort({ date: -1 })`; the query alone doesn't tell us
-whether the plan uses an index or sorts in memory.
+less scanning. If order matters, compare an ordered `{ status: 1, region: 1, date: -1 }`:
+the two equality keys fix one group whose entries are sorted by date. Keep the query's
+`.sort({ date: -1 })`; only the target plan shows whether this path supplied the order.
 
 **Live verification, when requested:** inspect the index definitions and run
 `explain_operation` on that find, or use mongosh:

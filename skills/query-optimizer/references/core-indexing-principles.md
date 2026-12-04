@@ -37,7 +37,7 @@ Common index types and uses on managed Azure DocumentDB (with MongoDB compatibil
 
 Every collection automatically has an `_id` index.
 
-## Index filter predicates first; evaluate ordering separately
+## Choose key order for filtering or sorting
 
 [Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 describe in-memory sorting without index pushdown. The managed service also has
@@ -55,11 +55,12 @@ db.orders.find({ status: "shipped", region: "US", total: { $gt: 100 } })
          .sort({ createdAt: -1 });
 ```
 
-`status` and `region` are equality filters; `total` bounds a range. If those
-conditions together are selective, `{ status: 1, region: 1, total: 1 }` is a
-filter-index candidate. Check existing indexes and other queries that use the
-leading fields before proposing a new one. `createdAt` only orders this result;
-keep `.sort()` but don't append `createdAt` just to promise a sort-free plan.
+`status` and `region` each fix one value. On an ordered index, try `createdAt` next,
+then `total` (ESR) when sorting is the priority. Put `total` next instead (ERS)
+when the range is selective: dates then restart at each distinct total. A narrower
+`{ status: 1, region: 1, total: 1 }` is also a filter-only candidate. Compare the
+[worked alternatives](../../indexing/index-pattern-cookbook.md#7-equality--sort--range)
+on the same query; key order doesn't establish the winning plan.
 
 A pagination bound is different. In the following next-page query, `createdAt`
 and `_id` occur in **predicates** as well as in the stable sort:
