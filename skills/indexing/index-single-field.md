@@ -98,4 +98,4 @@ SELECT pg_reload_conf();
 ## References
 
 - [Azure DocumentDB — MQL compatibility](https://learn.microsoft.com/azure/documentdb/compatibility-query-language)
-- MongoDB docs: [Single field indexes](https://www.mongodb.com/docs/manual/core/index-single/), [Partial indexes](https://www.mongodb.com/docs/manual/core/index-partial/)
+- [Single field indexes](https://learn.microsoft.com/azure/documentdb/indexing#single-field-indexes), [partial indexes](https://learn.microsoft.com/azure/documentdb/indexing#partial-indexes)

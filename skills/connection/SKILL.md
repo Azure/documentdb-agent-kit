@@ -45,13 +45,12 @@ exceeding `maxIdleTimeMS`.
 > **Python async note:** For new async Python code, use PyMongo's native
 > `AsyncMongoClient` (`from pymongo import AsyncMongoClient`). The async API
 > was introduced as a beta in PyMongo 4.9 and became stable in
-> [PyMongo 4.13](https://pymongo.readthedocs.io/en/stable/changelog.html#changes-in-version-4-13-0-2025-05-14).
+> PyMongo 4.13.
 > Choose a supported PyMongo release, 4.13 or later, for the stable async API
 > and check its Python runtime requirements. This describes upstream API
-> maturity, not an Azure DocumentDB-tested driver-version matrix.
-> [Motor was deprecated on May 14, 2026](https://motor.readthedocs.io/en/stable/),
-> with critical bug fixes available until May 14, 2027. Migrate existing Motor
-> applications using the [PyMongo Async migration guide](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/).
+> maturity, not a tested driver-version matrix for Azure DocumentDB (with MongoDB compatibility).
+> Motor was deprecated on May 14, 2026, with critical bug fixes available until May 14, 2027.
+> Migrate existing Motor applications to PyMongo's native `AsyncMongoClient`.
 
 **Monitoring Connections:** Each MongoClient establishes 2 monitoring
 connections per replica set member. Formula:
