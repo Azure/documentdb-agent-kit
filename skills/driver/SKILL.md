@@ -8,6 +8,9 @@ license: MIT
 
 MongoDB driver usage patterns that apply across Node.js, Python, Java, Go, and .NET. For in-depth pool-size / timeout / retry tuning, see the `documentdb-connection` skill.
 
+The driver package version does not identify a cluster's server compatibility
+version. For a version-gated operator, [check the cluster setting and the operator table](../connection/SKILL.md#check-the-server-version-of-an-existing-cluster).
+
 ## Rules
 
 - [driver-singleton-client](driver-singleton-client.md) — Reuse `MongoClient` as a process-wide singleton; never create a new client per request.
