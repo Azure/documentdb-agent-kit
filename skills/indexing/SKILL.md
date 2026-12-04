@@ -1,6 +1,6 @@
 ---
 name: documentdb-indexing
-description: Index-type selection and shape guidance for Azure DocumentDB — when to use single-field, compound (ESR), multikey, wildcard, hashed, 2dsphere, TTL, and vector indexes; query-pattern → index-shape cookbook; per-collection index budget; DocumentDB-specific preference for `textSearch` over community `$text`. Use when designing or reviewing indexes, implementing stable cursor pagination, choosing an index type for a query pattern, or deciding whether an additional index is worth the write cost.
+description: Index-type selection and shape guidance for Azure DocumentDB (with MongoDB compatibility) — when to use single-field, compound (ESR), multikey, wildcard, hashed, 2dsphere, TTL, and vector indexes; query-pattern → index-shape cookbook; per-collection index budget; DocumentDB-specific preference for `textSearch` over community `$text`. Use when designing or reviewing indexes, implementing stable cursor pagination, choosing an index type for a query pattern, or deciding whether an additional index is worth the write cost.
 license: MIT
 ---
 

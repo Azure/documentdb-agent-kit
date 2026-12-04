@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-Validate request values before turning them into Azure DocumentDB filters, limits, dates, or writes. JavaScript coercion and Mongoose casting are not HTTP input validation: `parseInt("1junk", 10)` returns `1`, and `new Date(null)` is the Unix epoch. An invalid seed count must not become a default batch of writes. These are application-boundary rules, not new database restrictions.
+Validate request values before turning them into Azure DocumentDB (with MongoDB compatibility) filters, limits, dates, or writes. JavaScript coercion and Mongoose casting are not HTTP input validation: `parseInt("1junk", 10)` returns `1`, and `new Date(null)` is the Unix epoch. An invalid seed count must not become a default batch of writes. These are application-boundary rules, not new database restrictions.
 
 ## Incorrect
 
@@ -20,7 +20,7 @@ A schema might accept the resulting values even though they violate the API's ad
 
 ## Correct
 
-Define the accepted API representation before conversion. This example accepts positive safe integers as JSON numbers or complete decimal strings, and **UTC date-time strings** with seconds and optional three-digit milliseconds. UTC-only is this example's contract, not an Azure DocumentDB requirement; if an API supports offsets, validate that contract explicitly instead.
+Define the accepted API representation before conversion. This example accepts positive safe integers as JSON numbers or complete decimal strings, and **UTC date-time strings** with seconds and optional three-digit milliseconds. UTC-only is this example's contract, not an Azure DocumentDB (with MongoDB compatibility) requirement; if an API supports offsets, validate that contract explicitly instead.
 
 <!-- executable-example: api-inputs -->
 ```javascript
