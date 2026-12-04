@@ -16,7 +16,6 @@ function snippet(relative, name) {
   return match[1];
 }
 const driver = 'skills/driver/driver-validate-api-inputs.md';
-const indexing = 'skills/indexing/index-keyset-pagination.md';
 // No process, require, fetch or credentials are provided to the example context.
 const helpers = vm.runInNewContext(
   snippet(driver, 'api-inputs') + '\n' + snippet(driver, 'api-errors') +
@@ -24,11 +23,6 @@ const helpers = vm.runInNewContext(
   Object.create(null), { timeout: 1000 }
 );
 const { InputError, positiveInteger, utcTimestamp, identifier, seedFromRequest, apiErrorHandler } = helpers;
-const { historyFilter, historyPage } = vm.runInNewContext(
-  snippet(indexing, 'history-filter') + '\n' + snippet(indexing, 'history-page') +
-  '\n({ historyFilter, historyPage })', Object.create(null), { timeout: 1000 }
-);
-
 // Return a valid request with one caller-controlled field overridden by a test.
 function valid(overrides = {}) {
   return { customerId: 'customer-A', timestamp: '2026-01-01T12:00:00Z', ...overrides };
@@ -99,65 +93,4 @@ test('known JSON/input errors stay 4xx; unexpected errors stay generic', () => {
     assert.ok(body.error);
     assert.ok(!JSON.stringify(body).includes('private') && !JSON.stringify(body).includes('raw body'));
   }
-});
-
-// Fixture-only predicate interpreter: verifies the emitted cursor boundary, not MongoDB execution.
-function matches(row, filter) {
-  return row.customerId === filter.customerId && (!filter.$or ||
-    row.timestamp < filter.$or[0].timestamp.$lt ||
-    (row.timestamp === filter.$or[1].timestamp && row._id < filter.$or[1]._id.$lt));
-}
-function sortRows(a, b) { return b.timestamp - a.timestamp || b._id.localeCompare(a._id); }
-const events = Array.from({ length: 48 }, (_, i) => ({
-  customerId: i < 32 ? 'A' : 'B', timestamp: Math.floor(i / 4), _id: String(i).padStart(24, '0')
-})).reverse();
-// A collection-shaped in-memory fixture tests the exact page example; it is not DB proof.
-function fixtureCollection(rows) {
-  return {
-    find(filter) {
-      let limit;
-      return {
-        sort(order) {
-          assert.equal(JSON.stringify(order), '{"timestamp":-1,"_id":-1}');
-          return this;
-        },
-        limit(value) { limit = value; return this; },
-        async toArray() { return rows.filter(row => matches(row, filter)).sort(sortRows).slice(0, limit); }
-      };
-    }
-  };
-}
-
-test('cursor filter preserves both route scope and timestamp/id tie predicates', () => {
-  const filter = historyFilter('A', { timestamp: 5, id: '000000000000000000000023' });
-  assert.equal(filter.customerId, 'A');
-  assert.equal(filter.$or[0].timestamp.$lt, 5);
-  assert.equal(filter.$or[1].timestamp, 5);
-  assert.equal(filter.$or[1]._id.$lt, '000000000000000000000023');
-  assert.ok(!matches({ customerId: 'B', timestamp: 0, _id: '0' }, filter));
-});
-
-test('unchanged tied-time fixtures traverse completely without duplicates', async () => {
-  const expected = events.filter(row => row.customerId === 'A').sort(sortRows).map(row => row._id);
-  for (const limit of [1, 7, 100]) {
-    let cursor = null, collected = [], iterations = 0;
-    do {
-      const next = await historyPage(fixtureCollection(events), 'A', cursor, limit);
-      collected.push(...next.items.map(row => row._id));
-      cursor = next.nextCursor;
-      assert.ok(++iterations <= events.length);
-    } while (cursor);
-    assert.deepEqual(collected, expected);
-    assert.equal(new Set(collected).size, expected.length);
-  }
-});
-
-test('backdated inserts below the boundary may appear later; newer ones are not revisited', async () => {
-  const first = await historyPage(fixtureCollection(events), 'A', null, 7);
-  const late = { customerId: 'A', timestamp: first.nextCursor.timestamp - 0.5, _id: 'backdated' };
-  const newer = { customerId: 'A', timestamp: 100, _id: 'newer' };
-  const next = await historyPage(fixtureCollection([...events, late, newer]), 'A', first.nextCursor, 100);
-  assert.ok(next.items.some(row => row._id === late._id));
-  assert.ok(!next.items.some(row => row._id === newer._id));
-  assert.ok(next.items.every(row => !first.items.some(old => old._id === row._id)));
 });

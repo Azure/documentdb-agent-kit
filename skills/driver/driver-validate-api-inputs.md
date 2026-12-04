@@ -91,7 +91,7 @@ function apiErrorHandler(error, _req, res, _next) {
 }
 ```
 
-Register this after the JSON parser and routes. Validate cursor components with the same strict rules; see [deterministic keyset pagination](../indexing/index-keyset-pagination.md).
+Register this error handler after the JSON parser and routes.
 
 ## Verification
 
@@ -102,6 +102,5 @@ Register this after the JSON parser and routes. Validate cursor components with 
 
 ## References
 
-- [DocumentDB insert reference — single and multiple documents](https://learn.microsoft.com/documentdb/query/commands/query-and-write/insert)
-- [Mongoose validation and casting](https://mongoosejs.com/docs/validation.html#cast-errors)
-- [Express JSON-parser errors](https://expressjs.com/en/resources/middleware/body-parser.html#errors)
+- [Implement the API in the Azure DocumentDB (with MongoDB compatibility) Node.js/Mongoose tutorial](https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#implement-the-api) — validates request fields and returns HTTP 400 for malformed JSON or 413 for an oversized body.
+- [Insert a batch with the Node.js driver in the managed-service TypeScript quickstart](https://learn.microsoft.com/azure/documentdb/quickstart-nodejs-vector-search#create-utility-functions) — demonstrates `collection.insertMany(batch, ...)`. The validation policy above belongs to the application, not the driver.

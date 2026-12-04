@@ -108,7 +108,7 @@ to a diagnostic script instead.)
 - **Adding vector search to a RAG app** → `documentdb-vector-search`
 - **Adding keyword / BM25 search** → `documentdb-full-text-search`
 - **Configuring `MongoClient` / connection string** → `documentdb-connection` (pool tuning) or `documentdb-driver` (basic patterns)
-- **Writing a database-backed API / validating seed or pagination inputs** → `documentdb-driver`; for timestamp/id cursor ordering and live-pagination semantics, also read `documentdb-indexing`
+- **Validating a database-backed API request before a query or write** → `documentdb-driver`
 - **Setting up the DocumentDB MCP server** → `documentdb-mcp-setup`
 - **Provisioning / deploying an Azure DocumentDB (with MongoDB compatibility) cluster (Bicep / CLI / Terraform)** → `documentdb-azure-deployment`
 - **Running DocumentDB locally** → `documentdb-local-deployment`

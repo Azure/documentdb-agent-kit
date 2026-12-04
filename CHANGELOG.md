@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — API validation and keyset-pagination guidance
+## Unreleased — API input validation
 
-Add focused text-skill rules for rejecting invalid supplied seed/count/date inputs before database I/O, preserving safe JSON-parser 4xx responses, and documenting timestamp/id keyset pagination under backdated inserts. Link them from driver and indexing discovery. Infrastructure-free tests execute the exact marked examples; they do not claim improved agent generation or managed Azure acceptance.
+Add a driver rule for rejecting invalid identifiers, counts, and dates before database I/O and returning safe HTTP errors for malformed or oversized JSON. Tests run the documented JavaScript examples without a database.
 
 ## 2026-12-03 - Review skills-data-modeling
 
