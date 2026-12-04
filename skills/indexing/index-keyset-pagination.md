@@ -72,3 +72,7 @@ Use out-of-order synthetic events for two customers with repeated timestamps. Tr
 ## References
 
 - [Azure DocumentDB (with MongoDB compatibility) indexing](https://learn.microsoft.com/azure/documentdb/indexing)
+- [Azure DocumentDB (with MongoDB compatibility) Node.js/Mongoose tutorial — cursor-pagination guidance](https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#implement-the-api)
+- [DocumentDB multi-field sort syntax](https://learn.microsoft.com/documentdb/query/operators/aggregation/$sort)
+
+The tutorial recommends cursor-based pagination, and the query reference describes sort syntax. They don't specify this example's timestamp/id continuation or behavior under concurrent changes. Those application contracts are described and tested above; these links don't establish a stronger service guarantee.

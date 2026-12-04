@@ -102,5 +102,6 @@ Register this after the JSON parser and routes. Validate cursor components with 
 
 ## References
 
+- [DocumentDB insert reference — single and multiple documents](https://learn.microsoft.com/documentdb/query/commands/query-and-write/insert)
 - [Mongoose validation and casting](https://mongoosejs.com/docs/validation.html#cast-errors)
 - [Express JSON-parser errors](https://expressjs.com/en/resources/middleware/body-parser.html#errors)
