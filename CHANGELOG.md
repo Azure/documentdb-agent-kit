@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 - Review skills-data-modeling
+
+Update these files for the listed review findings; shared files and dependent fixes are deferred:
+
+- `skills/data-modeling/model-schema-versioning.md`
+
 ## 2026-12-02 — Route named framework integrations to official documentation
 
 Added a standalone documentation-routing skill for LangChain Python / JS / TS

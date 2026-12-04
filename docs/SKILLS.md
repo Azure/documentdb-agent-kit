@@ -37,7 +37,7 @@ Single-purpose skills the agent loads when its trigger description matches.
 | Skill | Triggers |
 |---|---|
 | [`mcp-setup/`](../skills/mcp-setup/) | Configuring the DocumentDB MCP server (connection string, transport, shell profile) |
-| [`azure-deployment/`](../skills/azure-deployment/) | Provisioning an Azure DocumentDB cluster (`Microsoft.DocumentDB/mongoClusters`) — Bicep (with Key Vault), Azure CLI one-shot, Terraform pointer, firewall, connection string, teardown. See also [`examples/azure-deployment/`](../examples/azure-deployment/) for a no-agent ready-to-run deploy. |
+| [`azure-deployment/`](../skills/azure-deployment/) | Author-only IaC/placeholder files without preflight or cloud calls; or explicitly requested deployment of `Microsoft.DocumentDB/mongoClusters` — Bicep, Azure CLI, Terraform, portal. [Choose mode first](../skills/azure-deployment/SKILL.md#choose-mode-before-step-0). See also [`examples/azure-deployment/`](../examples/azure-deployment/) for a no-agent ready-to-run deploy. |
 | [`natural-language-querying/`](../skills/natural-language-querying/) | "How do I query…", filter/aggregate/group requests, SQL → MQL translation |
 | [`query-optimizer/`](../skills/query-optimizer/) | "Why is this query slow?", index review, `explain()`-driven tuning (indexing deep-dive lives in its `references/`) |
 | [`connection/`](../skills/connection/) | Connection pool / timeout / retry tuning; serverless vs OLTP vs OLAP patterns |
