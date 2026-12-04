@@ -69,7 +69,7 @@ def test_skill_preserves_kit_attribution_without_tool_grants():
     attribution = "Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit."
     text = _text()
     assert text.count(attribution) == 1
-    assert f"# Framework integration routing — Azure DocumentDB\n\n{attribution}" in text
+    assert f"# Framework integration routing — Azure DocumentDB (with MongoDB compatibility)\n\n{attribution}" in text
     frontmatter = yaml.safe_load(text.split("---", 2)[1])
     assert set(frontmatter) == {"name", "description", "license"}
 
@@ -79,7 +79,7 @@ def test_discoverable_frontmatter_names_only_explicit_framework_triggers():
     assert frontmatter["name"] == "documentdb-framework-integrations"
     description = frontmatter["description"]
     for term in ("explicitly names", "LangChain", "LlamaIndex", "Python",
-                 "JavaScript/TypeScript", "managed Azure DocumentDB"):
+                 "JavaScript/TypeScript", "managed Azure DocumentDB (with MongoDB compatibility)"):
         assert term in description
     assert "Not a generic RAG, agent, or MCP setup skill" in description
     for other in (kit.REPO_DIR / "skills").glob("*/SKILL.md"):

@@ -3,7 +3,7 @@
 ## 2026-12-02 — Route named framework integrations to official documentation
 
 Added a standalone documentation-routing skill for LangChain Python / JS / TS
-and LlamaIndex Python / TS on managed Azure DocumentDB. The routes preserve the
+and LlamaIndex Python / TS on managed Azure DocumentDB (with MongoDB compatibility). The routes preserve the
 requested framework and language, identify the documented packages/classes,
 and disclose the Python-guide / TypeScript-reference mismatch. Catalog links
 and infrastructure-free static contracts guard documentation integrity only;

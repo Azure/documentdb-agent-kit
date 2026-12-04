@@ -1,18 +1,17 @@
 ---
 name: documentdb-framework-integrations
-description: Use when a task explicitly names LangChain (Python or JavaScript/TypeScript) or LlamaIndex (Python or TypeScript) for managed Azure DocumentDB vector retrieval. Routes to official integration guides and references while preserving the requested framework and language. Not a generic RAG, agent, or MCP setup skill.
+description: Use when a task explicitly names LangChain (Python or JavaScript/TypeScript) or LlamaIndex (Python or TypeScript) for managed Azure DocumentDB (with MongoDB compatibility) vector retrieval. Routes to official integration guides and references while preserving the requested framework and language. Not a generic RAG, agent, or MCP setup skill.
 license: MIT
 ---
 
-# Framework integration routing — Azure DocumentDB
+# Framework integration routing — Azure DocumentDB (with MongoDB compatibility)
 
 Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
 
 ## 1. Confirm the target and requested stack
 
-Establish that the target is **managed Azure DocumentDB (with MongoDB
-compatibility)**. Do not treat open-source/local DocumentDB, Azure Cosmos DB
-for MongoDB (RU-based), Azure Cosmos DB for NoSQL, MongoDB Atlas, or Amazon
+Establish that the target is **managed Azure DocumentDB (with MongoDB compatibility)**.
+Do not treat open-source/local DocumentDB, Azure Cosmos DB for MongoDB (RU-based), Azure Cosmos DB for NoSQL, MongoDB Atlas, or Amazon
 DocumentDB as equivalent targets for these routes. If the product or language
 is ambiguous, ask before choosing a route.
 
@@ -32,7 +31,7 @@ only**, not installation instructions, version pins, or a tested support matrix.
 | Requested framework / language | Official guide or reference | Package / class identification |
 |---|---|---|
 | LangChain — Python | Microsoft [Build RAG applications](https://learn.microsoft.com/en-us/azure/documentdb/build-rag-applications); framework [API reference](https://reference.langchain.com/python/langchain-azure-cosmosdb/_vectorstore_documentdb/AzureDocumentDBVectorSearch) | `langchain-azure-cosmosdb` / `AzureDocumentDBVectorSearch` |
-| LangChain — JavaScript / TypeScript | Framework [Azure DocumentDB integration](https://docs.langchain.com/oss/javascript/integrations/vectorstores/azure_documentdb); Microsoft [TypeScript agent quickstart](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-agent-nodejs) | `@langchain/azure-cosmosdb` / `AzureDocumentDBVectorStore` |
+| LangChain — JavaScript / TypeScript | Framework [Azure DocumentDB (with MongoDB compatibility) integration](https://docs.langchain.com/oss/javascript/integrations/vectorstores/azure_documentdb); Microsoft [TypeScript agent quickstart](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-agent-nodejs) | `@langchain/azure-cosmosdb` / `AzureDocumentDBVectorStore` |
 | LlamaIndex — Python | Microsoft [Query a knowledge base](https://learn.microsoft.com/en-us/azure/documentdb/query-knowledge-base) | `llama-index-vector-stores-azurecosmosmongo` / `AzureCosmosDBMongoDBVectorSearch` |
 | LlamaIndex — TypeScript | Microsoft's hub links the historical, archived framework-owned [Azure provider source](https://github.com/run-llama/LlamaIndexTS/tree/main/packages/providers/storage/azure), not a Microsoft TypeScript walkthrough; package manifest marks it deprecated and no longer maintained (see below) | `@llamaindex/azure` / `AzureCosmosDBMongoDBVectorStore` |
 
