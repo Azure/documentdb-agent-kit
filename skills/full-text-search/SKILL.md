@@ -8,7 +8,7 @@ license: MIT
 
 Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
 
-Azure DocumentDB's full-text search is driven by search indexes built with the **`createSearchIndexes`** database command and queried through the **`$search`** aggregation stage. Scoring is **BM25**, exposed via `$meta: "searchScore"`. The generally available `$text` operator and `{ field: "text" }` indexes are a separate, supported path; they are not interchangeable with preview BM25 `$search`. Enabling the preview does not change existing `$text` workloads.
+Full-text search in Azure DocumentDB (with MongoDB compatibility) is driven by search indexes built with the **`createSearchIndexes`** database command and queried through the **`$search`** aggregation stage. Scoring is **BM25**, exposed via `$meta: "searchScore"`. The generally available `$text` operator and `{ field: "text" }` indexes are a separate, supported path; they are not interchangeable with preview BM25 `$search`. Enabling the preview does not change existing `$text` workloads.
 
 Key syntax points that differ from many blog posts and older docs:
 

@@ -76,4 +76,4 @@ db.products_10M.aggregate([
 
 ## References
 
-- [Azure DocumentDB — full-text search](https://learn.microsoft.com/azure/documentdb/full-text-search-keyword)
+- [Azure DocumentDB (with MongoDB compatibility) — full-text search](https://learn.microsoft.com/azure/documentdb/full-text-search-keyword)

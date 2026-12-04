@@ -75,4 +75,4 @@ the final `$limit`, not after it.
 
 ## References
 
-- [Azure DocumentDB — full-text search (phrase)](https://learn.microsoft.com/azure/documentdb/full-text-search-phrase-proximity)
+- [Azure DocumentDB (with MongoDB compatibility) — full-text search (phrase)](https://learn.microsoft.com/azure/documentdb/full-text-search-phrase-proximity)

@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-Azure DocumentDB supports two distinct text-search paths. Classic
+Azure DocumentDB (with MongoDB compatibility) supports two distinct text-search paths. Classic
 `{ field: "text" }` indexes and `$text` are **generally available**. Preview BM25
 search uses separate indexes created with `createSearchIndexes` and queried with
 `$search`; enabling the preview does not change existing `$text` workloads.
@@ -94,5 +94,5 @@ For detailed operator coverage — `text`, `phrase` (with `slop`), `fuzzy` (with
 ## References
 
 - Azure DocumentDB full-text search (in this kit, `full-text-search/` rules)
-- [`$search` aggregation stage on Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/full-text-search-overview)
+- [`$search` aggregation stage on Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/full-text-search-overview)
 
