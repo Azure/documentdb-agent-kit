@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Money and UTC event-time modeling
+
+Add two data-modeling rules: `model-monetary-values` (store money as Decimal128 built from a decimal string, or as `long` integer minor units, always with a currency) and `model-dates-bson-utc` (store event times as UTC BSON dates and query them with half-open `$gte`/`$lt` ranges). The `data-modeling-bson` tests run the rules' Python examples through PyMongo's BSON codec without a database, and `testing/requirements.txt` pins `pymongo` for them.
+
 ## Unreleased — API input validation
 
 Add a driver rule for rejecting invalid identifiers, counts, and dates before database I/O and returning safe HTTP errors for malformed or oversized JSON. Tests run the documented JavaScript examples without a database.
