@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — API input validation
+
+Add a driver rule for rejecting invalid identifiers, counts, and dates before database I/O and returning safe HTTP errors for malformed or oversized JSON. Tests run the documented JavaScript examples without a database.
+
+## 2026-12-03 - Review skills-data-modeling
+
+Update these files for the listed review findings; shared files and dependent fixes are deferred:
+
+- `skills/data-modeling/model-schema-versioning.md`
+
 ## 2026-11-12 — Keep local examples working on DocumentDB 1.2
 
 The 1.2 `documentdb-local` image refuses to start without a password. The
