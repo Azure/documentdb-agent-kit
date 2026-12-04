@@ -94,10 +94,8 @@ For separate concerns, link existing [driver guidance](../driver/SKILL.md) for
 client reuse, [connection guidance](../connection/SKILL.md) for connection
 tuning, and [vector-search guidance](../vector-search/SKILL.md) for native
 vector concepts. Do not infer framework index lifecycle, authentication, or
-feature parity from those native guides. This skill adds no scaffold,
-verification workflow, or executable recipe; follow the existing kit and
-user-authorized workflow if implementation or live verification is requested.
+feature parity from those native guides. If the user asks for implementation or
+live verification, use the appropriate workflow with their authorization.
 
-**Check:** the response supplies a source-backed route, not a runtime-support
-promise. Documentation checks alone do not measure agent routing efficacy or
-validate a functioning integration.
+**Check:** cite the guide for the requested framework and language. Distinguish
+what the guide documents from what has been verified in the user's environment.

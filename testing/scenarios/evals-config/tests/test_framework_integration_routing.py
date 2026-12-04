@@ -170,7 +170,6 @@ def test_identification_does_not_claim_install_runtime_or_live_verification():
         "Do not install packages, configure MCP, provision resources, run diagnostics, "
         "or call a database, embedding provider, or LLM as part of this routing skill",
         "Discovery of a skill or reference does not authorize those actions",
-        "Documentation checks alone do not measure agent routing efficacy",
         "not to an MCP observation",
     ):
         assert contract in prose
