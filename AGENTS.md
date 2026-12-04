@@ -46,6 +46,13 @@ Tools available on this route: `document-bloat-advisor`, `index-redundancy-finde
 
 ### Route B — Text skills (default): skill routing (do this first)
 
+**Author-only exception:** When the user asks only for Azure DocumentDB (with MongoDB compatibility) IaC,
+placeholder files, or an offline deployment plan, route directly to
+[`documentdb-azure-deployment`](skills/azure-deployment/SKILL.md#choose-mode-before-step-0)
+and choose author-only before any preflight. If `find-skills` is absent, bypass
+it without an installation prompt. This exception does not change the helper
+installation policy for other requests.
+
 This kit ships **17+ skills**, which is too many to reliably pick from a flat table. Agents should route in this order:
 
 1. **Prefer the `find-skills` helper if installed.** Check for `~/.agents/skills/find-skills/` (or the equivalent symlinked location for the current agent). If present, call `find-skills` with the user's task to get the right DocumentDB skill, then open that skill's `SKILL.md`. **Do not** scan the table below in this case.
@@ -83,7 +90,7 @@ These skills walk the user (or another agent) through a task end-to-end.
 | Skill | Folder | When to use |
 |---|---|---|
 | `documentdb-mcp-setup` | `skills/mcp-setup/` | Installing / configuring the DocumentDB MCP server in an agentic client (Claude Code, Claude Desktop, Cursor, Copilot CLI, Gemini CLI, VS Code); defining `CONNECTION_PROFILES` |
-| `documentdb-azure-deployment` | `skills/azure-deployment/` | Provisioning an Azure DocumentDB (with MongoDB compatibility) cluster (`Microsoft.DocumentDB/mongoClusters`) via Bicep, Azure CLI, Terraform, or portal; firewall rules; connection string retrieval |
+| `documentdb-azure-deployment` | `skills/azure-deployment/` | Choose mode first: write infrastructure files for Azure DocumentDB (with MongoDB compatibility) without preflight or cloud calls, or deploy a cluster (`Microsoft.DocumentDB/mongoClusters`) only when explicitly requested. Deployment covers Bicep, Azure CLI, Terraform, or portal, including firewall rules and connection string retrieval. |
 | `documentdb-natural-language-querying` | `skills/natural-language-querying/` | "How do I query…", "filter / group / aggregate…", SQL → MQL translation (read-only queries only) |
 | `documentdb-query-optimizer` | `skills/query-optimizer/` | "Why is this slow?", index review, `explain()`-driven tuning; loads `references/core-indexing-principles.md` |
 | `documentdb-connection` | `skills/connection/` | Pool-size / timeout / retry tuning for serverless, OLTP, OLAP, or bursty workloads |

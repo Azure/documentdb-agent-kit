@@ -1,6 +1,6 @@
 ---
 name: documentdb-azure-deployment
-description: Deploy an Azure DocumentDB cluster (`Microsoft.DocumentDB/mongoClusters`) end-to-end — Bicep (primary), Azure CLI (`documentdb` extension), Terraform, or the Azure portal. Every step has a scriptable command, so it works the same for a developer at a terminal, a CI pipeline, or a coding agent. Covers resource-group creation, cluster parameters (tier, storage, server version, sharding, HA), firewall rule configuration, retrieving the connection string, and teardown. Use when the user asks to provision, create, deploy, or spin up an Azure DocumentDB cluster, or wants infrastructure-as-code for one.
+description: Author infrastructure-as-code without deploying, or deploy an Azure DocumentDB (with MongoDB compatibility) cluster (`Microsoft.DocumentDB/mongoClusters`) end-to-end — Bicep (primary), Azure CLI (`documentdb` extension), Terraform, or the Azure portal. Every step has a scriptable command, so it works the same for a developer at a terminal, a CI pipeline, or a coding agent. Covers resource-group creation, cluster parameters (tier, storage, server version, sharding, HA), firewall rule configuration, retrieving the connection string, and teardown. Use when the user asks to provision, create, deploy, or spin up an Azure DocumentDB (with MongoDB compatibility) cluster, or wants infrastructure-as-code for one.
 license: MIT
 ---
  
@@ -11,58 +11,88 @@ Interactive skill for provisioning a managed **Azure DocumentDB** cluster (resou
 For running DocumentDB locally instead (Docker / Compose), use `documentdb-local-deployment`. For connection-string tuning after the cluster exists, use `documentdb-connection`.
  
 > **Easy to mix up**
-> - **CLI:** Azure DocumentDB uses `az documentdb mongocluster`, from the `documentdb` extension (`az extension add --name documentdb --upgrade`). The older `az cosmosdb mongocluster` commands in the `cosmosdb-preview` extension date from before the service was renamed; don't use them for new work.
+> - **CLI:** Azure DocumentDB (with MongoDB compatibility) uses `az documentdb mongocluster`, from the `documentdb` extension (check prerequisites only in deploy mode below). The older `az cosmosdb mongocluster` commands in the `cosmosdb-preview` extension date from before the service was renamed; don't use them for new work.
 > - **API version:** use `2026-06-01` for new templates. Many older samples and blog posts use `2024-07-01`.
 > - **Portal and scripts:** the portal is a good way to look around, but every step below also has a command. Use the commands for anything you want to repeat, review, or automate.
  
-## Scripted and unattended runs
- 
-Steps 0.5–4 are written as questions to answer before deploying. When there's no one to answer them, such as a CI job, a scheduled task, or a coding agent working on its own:
- 
-1. Generate the infrastructure files (`main.bicep`, `main.parameters.dev.json`, deploy scripts) and stop there; deploying is a separate, deliberate step.
-2. Use the **dev / test** defaults from Step 0.5, so that running the files by accident is cheap.
-3. Leave subscription, resource group, and region as required parameters with no default.
-4. Record each choice and the reason in the generated README.
-> **No-agent shortcut.** A ready-to-run Bicep + deploy script is checked in at [`examples/azure-deployment/`](../../examples/azure-deployment/) — customers who prefer to run the deploy themselves can clone the repo and just run `./deploy.sh` (no arguments). The script interactively lists subscriptions → resource groups → regions (same flow as this skill). Use it as a reference when generating project files too.
- 
-## Step 0 — preflight checks (run before anything else)
- 
-Run these checks at the start of every deployment session. If any fails, **fix it in place and re-run the loop** before continuing to Step 1 — don't skip ahead, and don't ask the user configuration questions you'll have to re-ask after they fix their environment.
- 
+## Choose mode before Step 0
+
+Choose **author-only** or **deploy** from the user's request before any preflight.
+A request for IaC/files/a plan is **author-only**, not permission to deploy. If
+execution intent is unclear, ask; meanwhile stay author-only.
+
+### Author-only (including scripted and unattended authoring)
+
+Skip Step 0 and all execution steps. Read local reference templates, write
+placeholder infrastructure/parameter files and a README, then stop. Missing
+tools, login, subscription, or network access must not block file authoring.
+
+- Do not run Azure login, subscription selection/switching, provider registration,
+  resource/firewall/role writes, credential retrieval, deploy scripts, or any
+  other cloud calls.
+- Do not run what-if, Terraform init/plan/apply, tool installation/upgrade, or
+  azd. Do not silently fix the environment or prompt to install routing helpers.
+- Leave subscription, resource group, region, and secrets as required placeholders
+  with no real credentials. Read the Bicep/Terraform references from Step 5
+  without executing their commands. Generating a deploy script does not authorize
+  running it.
+- Record assumptions and choices in the README. For unattended authoring, use
+  the dev/test defaults from Step 0.5 and label them as assumptions; otherwise
+  ask about production versus dev/test. Explain optional deployment costs:
+  resources are billable if the user later chooses to deploy, even with dev defaults.
+
+The [checked-in examples](../../examples/azure-deployment/) are references for
+file authoring, not permission to execute `deploy.sh` or `deploy.ps1`.
+
+### Deploy (explicit execution request only)
+
+Choose Bicep, Azure CLI, Terraform, or portal using the Step 5 table **before**
+checking tools. Confirm the intended subscription, resource group, region,
+resource changes, and costs before executing writes. A deployment request does
+not waive the later input, secret-handling, firewall, or teardown confirmations.
+What-if is a cloud operation, not offline validation: obtain separate approval
+and the [required permissions](https://learn.microsoft.com/azure/azure-resource-manager/bicep/deploy-what-if#required-permissions).
+An existing login or resource group is not approval for what-if.
+
+## Step 0 — deploy-mode prerequisites only
+
+Only after an explicit deployment request and path selection, check the relevant
+local versions (read-only); do not require every tool for every path:
+
+| Selected path | Local checks |
+|---|---|
+| Bicep via Azure CLI | `az version`; `az bicep version` |
+| Azure CLI one-shot | `az version`; `az extension show --name documentdb` (the extension requires Azure CLI 2.75.0 or later) |
+| Terraform | `terraform -version`; `az version` only if using Azure CLI authentication |
+| Portal | No local CLI prerequisites |
+
+Report missing tools or incompatible versions and ask before any installation
+or upgrade. Never use `check || install`, auto-upgrade, or silently fix it in
+place. The extension's CLI minimum is not a blanket requirement for Bicep-only
+or portal authoring. Do not run Terraform init/plan/apply as a version check.
+
+For the selected command-line path, inspect the relevant signed-in identity and
+Azure state only with the user's authorization:
+
 ```bash
-# 1. Azure CLI installed?
-az version --query '"azure-cli"' -o tsv
-# → If 'az' is not found, stop and install: https://learn.microsoft.com/cli/azure/install-azure-cli
- 
-# 2. Signed in?
+# Read-only checks; use only those relevant to the selected path and scope.
 az account show --query '{name:name, id:id}' -o json
-# → On failure, run: az login
- 
-# 3. Correct subscription active?
-az account show --query name -o tsv
-# → If wrong, run: az account set --subscription "<name-or-id>"
- 
-# 4. Microsoft.DocumentDB provider registered on the subscription?
 az provider show --namespace Microsoft.DocumentDB --query registrationState -o tsv
-# → If 'NotRegistered' or 'Unregistered', run:
-#     az provider register --namespace Microsoft.DocumentDB
-#   Then poll until state is 'Registered' (~1–2 min).
- 
-# 5. Caller has Contributor/Owner on the target scope?
-az role assignment list --assignee "$(az ad signed-in-user show --query id -o tsv)" \
-  --scope "/subscriptions/$(az account show --query id -o tsv)" \
-  --query "[].roleDefinitionName" -o tsv
-# → Expect Contributor, Owner, or a custom role with Microsoft.DocumentDB/mongoClusters/write.
-#   If empty or only a reader role, escalate before proceeding.
- 
-# 6. Region supports mongoClusters?
 az provider show --namespace Microsoft.DocumentDB \
   --query "resourceTypes[?resourceType=='mongoClusters'].locations[]" -o tsv
-# → Confirm the user's chosen location is in the list.
 ```
- 
-`examples/azure-deployment/deploy.sh` and `deploy.ps1` implement checks 1–4 automatically and will `az login` / register the provider / create the resource group as needed. If you're generating deployment files into a user's project, copy those scripts or use them as a template.
- 
+
+If login, subscription switching, or provider registration is needed, explain
+and obtain approval before doing it; do not automatically repair failures.
+Confirm the caller has the required permissions on the intended target scope
+(for example, `Microsoft.DocumentDB/mongoClusters/write` to create a cluster).
+Missing permissions mean stop and ask the authorized operator, not grant roles.
+Use Steps 1–3 to confirm subscription, resource group, and region before writes.
+
+`examples/azure-deployment/deploy.sh` and `deploy.ps1` can log in, register the
+provider, and create a resource group automatically. Review those effects and
+obtain explicit approval before running them; never run them in author-only mode.
+
 ## Step 0.5 — is this production or dev/test?
  
 Ask the user **before** anything else in Step 1. The answer drives every default. Never assume.
@@ -174,6 +204,9 @@ Now that subscription, RG, and location are fixed, ask for cluster-specific valu
 If the user didn't answer Step 0.5, ask again — without that answer you can't pick the right tier/HA defaults.
  
 ## Step 5 — choose a deployment path
+
+Choose this path before Step 0 in deploy mode. In author-only mode, use the
+references to generate files and stop; do not execute Steps 6–10.
  
 | Path | Use when | Section |
 |---|---|---|
@@ -231,6 +264,7 @@ For quick iteration without a Bicep file, use the `documentdb` CLI extension:
 ```bash
 az login
 az account set --subscription "<subscription-name-or-id>"
+# Only after explicit approval to install or upgrade the extension:
 az extension add --name documentdb --upgrade
 az group create --name rg-docdb-dev --location eastus2
  
@@ -298,6 +332,7 @@ export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 export TF_VAR_admin_password=$(az keyvault secret show \
   --vault-name <kv-name> --name docdb-admin-password --query value -o tsv)
  
+# Deployment only; initialization and provider upgrades need approval too.
 terraform init -upgrade
 terraform plan  -out main.tfplan
 terraform apply main.tfplan
