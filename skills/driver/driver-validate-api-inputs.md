@@ -12,8 +12,8 @@ Validate request values before turning them into Azure DocumentDB (with MongoDB 
 const limit = Number.parseInt(req.query.limit, 10);
 const timestamp = new Date(req.body.timestamp);
 // An invalid supplied value becomes the same result as an omitted value.
-const count = parsePositiveInt(req.body.count, 1, 10000) ?? 100;
-await collection.insertMany(makeEvents(count));
+const count = parsePositiveInt(req.body.count, 1, 10000) ?? 100; // parsePositiveInt is a hypothetical app helper for parsing a positive integer.
+await collection.insertMany(makeEvents(count)); // makeEvents is a hypothetical app helper that creates the event documents.
 ```
 
 A schema might accept the resulting values even though they violate the API's advertised contract. Similarly, do not place a caller-supplied object directly into an identifier filter: validate the scalar identifier first.
