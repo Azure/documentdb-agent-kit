@@ -356,10 +356,18 @@ Expect one entry matching your cluster name.
 ## Step 8 — retrieve the connection string
  
 Either way, copy the string the service gives you rather than assembling it by hand.
+Select by the returned entry's `name` for the intended endpoint (`Self` or
+`GlobalReadWrite`) and authentication mode, not array order. Follow the canonical
+[service-returned URI selection guidance](../connection/SKILL.md#select-a-service-returned-uri)
+for missing/duplicate entries, native placeholders versus Entra/OIDC, and TLS/retry
+settings. Both endpoint forms are valid; do not synthesize a hostname.
  
 **In the portal:** open the cluster, then **Connection strings**.
  
-**From the CLI:**
+**From the CLI:** use an approved secret-handling workflow that captures the
+response without printing it to a shared terminal or log; disable shell tracing.
+The commands below identify the retrieval operation, not a request to paste its
+output into chat.
  
 ```bash
 az documentdb mongocluster list-connection-strings \
@@ -379,7 +387,7 @@ az resource invoke-action \
  
 Both need `Microsoft.DocumentDB/mongoClusters/listConnectionStrings/action`, which the Contributor role includes.
  
-The string contains a `<password>` placeholder. Fill it in at run time from an environment variable or Key Vault, and don't save the completed string in a file or commit it.
+Native-auth strings can contain a `<password>` placeholder. Fill and percent-encode credential components locally at run time from an approved environment variable or Key Vault workflow; Entra uses its own returned URI and driver OIDC options. Don't save the completed string in a file or commit it. Keep completed URIs, passwords, and tokens out of stdout, shell traces, logs, and chat; do not run retrieval in a recorded/traced session that could expose credentials.
  
 Form of the connection string:
  

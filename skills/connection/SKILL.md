@@ -61,22 +61,55 @@ connections per replica set member. Formula:
 
 ### Connection String Format
 
+Illustrative native-auth format (not a hostname construction recipe):
+
 ```
 mongodb+srv://<username>:<password>@<cluster-name>.mongocluster.cosmos.azure.com/?tls=true&authMechanism=SCRAM-SHA-256&retryWrites=false
 ```
+
+### Select a Service-Returned URI
+
+Obtain the connection string from the cluster's **Connection strings** page or
+[deployment retrieval guidance](../azure-deployment/SKILL.md#step-8--retrieve-the-connection-string).
+Choose the intended endpoint and authentication mode before configuring a client
+(see [endpoint behavior](https://learn.microsoft.com/azure/documentdb/how-to-cluster-replica#use-connection-strings)):
+
+- Select the returned entry by its exact `name`, not its array position. `Self`
+  targets the individual cluster; `GlobalReadWrite` points to the primary endpoint,
+  which accepts both reads and writes. Both endpoint forms are valid, including `.global.`.
+  This does not promise uninterrupted connections during failover.
+- Require exactly one matching entry for the intended endpoint/authentication
+  mode. If it is missing or duplicated, stop and ask; do not fall back to the
+  first entry, another auth mode, or a synthesized hostname. Inspect the returned
+  metadata and the portal's authentication section rather than guessing from
+  the host suffix.
+- Preserve the returned URI's TLS and retry settings; these examples keep
+  `retrywrites=false`. A successful connection does not establish safe
+  application-level replay of an ambiguous write. Pool/timeout tuning below
+  still depends on the workload.
 
 ### TLS Is Required
 
 Azure DocumentDB **always requires TLS**. Ensure:
 - `tls=true` in the connection string
+- Keep certificate and hostname verification enabled; do not bypass validation
 - If using self-signed certificates in development, configure the CA
   certificate path in the driver
 
 ### Authentication
 
-- Default mechanism: `SCRAM-SHA-256`
-- Credentials are managed through the Azure portal (cluster's connection
-  settings)
+- **Native authentication (`SCRAM-SHA-256`):** returned templates can contain
+  username/password placeholders. Resolve them at run time using an approved
+  local secret source (for example, an environment variable or Key Vault).
+  Percent-encode username and password components locally before inserting
+  them into the URI; do not encode the whole URI or double-encode credentials.
+- **Microsoft Entra ID (`MONGODB-OIDC`):** use the URI returned for Entra and
+  the [documented driver OIDC options](https://learn.microsoft.com/azure/documentdb/how-to-connect-role-based-access-control#connect-using-microsoft-entra-id-in-code)
+  for the intended identity. Do not pass a SCRAM password-placeholder URI
+  unchanged to an OIDC client or substitute a token for that password.
+- Never print completed URIs, passwords, or tokens to stdout, shell traces,
+  logs, or chat; do not save completed URIs in files or commit them. Redact
+  diagnostic output and handle retrieval through the approved secret workflow.
 
 ## Configuration Design
 
