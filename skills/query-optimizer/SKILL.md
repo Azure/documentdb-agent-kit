@@ -1,12 +1,12 @@
 ---
 name: documentdb-query-optimizer
 description: >-
-  Help with DocumentDB/MongoDB query optimization and indexing for Azure
-  DocumentDB. Use only when the user asks for optimization or
+  Help with query optimization and indexing on Azure DocumentDB (with MongoDB compatibility).
+  Use only when the user asks for optimization or
   performance: "How do I optimize this query?", "How do I index this?", "Why is
   this query slow?", "Can you fix my slow queries?", etc. Do not invoke for
-  general query writing unless user asks for performance or index help. Prefer
-  indexing as optimization strategy. Use DocumentDB MCP when available.
+  general query writing unless user asks for performance or index help. Compare
+  indexes for selective filters and for ordering. Use DocumentDB MCP only for authorized live diagnostics.
 allowed-tools: mcp__documentdb__*
 ---
 
@@ -28,7 +28,11 @@ with optimization, slow queries, or indexing.
 
 ### Help with a Specific Query
 
-If the user is asking about a particular query:
+For a summary-only or offline review, work from the query and any supplied evidence.
+Separate candidate indexes from observed plan behavior. Do not connect to MCP or
+mongosh, or invent plan stages, counters, or improvements.
+
+For an authorized live diagnosis:
 
 1. Use `list_indexes` (MCP) or `db.<coll>.getIndexes()` (mongosh) to get existing indexes on the collection
 2. Use `explain_operation` (MCP) or `.explain("executionStats")` (mongosh)
@@ -36,14 +40,12 @@ If the user is asking about a particular query:
 3. Use `find_documents` (MCP) or `db.<coll>.findOne()` (mongosh) to fetch a sample document to understand the
    schema
 
-Then make an optimization suggestion based on collected information and best
-practices from the reference files. Prefer creating an index that fully covers
-the query if possible.
+First ask which predicates narrow the result set; then ask how those results are
+sorted. An index used for the first job is not evidence that it performs the second.
 
 ### General Performance Help
 
-If the user wants to examine slow queries or is looking for general performance
-suggestions (not regarding any particular query):
+For an authorized live investigation not tied to a particular query:
 
 1. Use `list_databases` (MCP) or `show dbs` (mongosh) to understand the database structure
 2. Use `get_statistics` with scope "collection" (MCP) or `db.collection.stats()` (mongosh) to identify large collections
@@ -68,8 +70,7 @@ When DocumentDB MCP server is connected, these tools are available:
 
 ## Local mongosh Commands (No MCP Required)
 
-All diagnostic operations can be performed directly via mongosh. Use these when
-MCP is not available or for quick ad-hoc diagnostics:
+For authorized live diagnostics when MCP is unavailable:
 
 ```javascript
 // Explain a find query
@@ -103,20 +104,23 @@ Before beginning diagnosis and recommendation, load reference files.
 
 Always load:
 
-- `references/core-indexing-principles.md`
+- [Core indexing principles](references/core-indexing-principles.md)
+
+For a worked filter-plus-sort example, see [Indexes for query filters](references/index-support-queries.md).
 
 ## Diagnostic Workflow
 
 ### Step 1: Gather Information
 
-For a specific query, run these tools:
+For live diagnosis, use the actual query shape, including its projection and limit:
 
 **Via MCP (when connected):**
-```
+
+```text
 list_indexes({ db_name: "<db>", collection_name: "<coll>" })
 ```
 
-```
+```text
 explain_operation({
   db_name: "<db>",
   collection_name: "<coll>",
@@ -131,7 +135,8 @@ explain_operation({
 ```
 
 For aggregation pipelines:
-```
+
+```text
 explain_operation({
   db_name: "<db>",
   collection_name: "<coll>",
@@ -144,102 +149,79 @@ explain_operation({
 ```
 
 **Via mongosh (no MCP):**
+
 ```javascript
 use <db>
 db.<coll>.getIndexes()
-db.<coll>.find(<filter>).sort(<sort>).explain("executionStats")
+db.<coll>.find(<filter>, <projection>).sort(<sort>).limit(<n>).explain("executionStats")
 db.<coll>.aggregate(<pipeline>).explain("executionStats")
 ```
 
 ### Step 2: Analyze Explain Output
 
-From the `explain("executionStats")` response (via MCP `explain_operation` or
-direct mongosh), extract:
-
-- **metrics**: `totalKeysExamined`, `totalDocsExamined`, `nReturned`,
-  `executionTimeMillis`
-- **plan_shape**: winning plan stage (IXSCAN vs COLLSCAN), index used
-- **indexes_stats**: which indexes exist and their usage frequency
-- **collection_stats**: total document count, average document size
-
-**Key ratios to evaluate:**
-
-| Metric | Good | Bad |
-| :--- | :--- | :--- |
-| keysExamined / nReturned | Close to 1 | >> 1 (poor selectivity) |
-| docsExamined / nReturned | Close to 1 | >> 1 (scanning too many docs) |
-| Plan stage | IXSCAN | COLLSCAN (no index) |
-| Sort stage | In-memory: false | In-memory: true (blocking sort) |
+Read the full winning plan, including nested stages. Record the chosen index,
+which predicates it serves, and any separate `SORT`. Where reported, compare
+`totalKeysExamined`, `totalDocsExamined`, `nReturned`, and `executionTimeMillis`.
+Index inventory and usage statistics come from separate commands, not from an
+assumed explain response.
 
 ### Step 3: Diagnose
 
-Common issues and their root causes:
-
-- **COLLSCAN** → No index supports the query filter. Create an index on
-  the filter fields.
-- **High keysExamined vs nReturned** → Index exists but has poor selectivity.
-  Consider a more selective compound index.
-- **In-memory sort** → Sort field is not indexed. Add sort field to the index
-  (after equality fields, before range fields).
-- **Large docsExamined** → Index doesn't cover the query. Consider a covering
-  index that includes projected fields.
+- **Collection scan or many documents examined:** check filter selectivity and
+  existing indexes. A scan on a small collection or broad predicate need not be a defect.
+- **Many keys examined for few results:** check which conditions the index actually
+  narrows and which are applied later. Account for the query's limit.
+- **Separate sort:** the chosen plan still sorts; this is not proof of a missing
+  sort-field index. An `IXSCAN` can serve the filter and feed a `SORT`.
 
 ### Step 4: Recommend
 
-Follow the **ESR Rule** (Equality → Sort → Range) for compound index design:
+For an ordered compound candidate, start with single-value equality keys. If avoiding
+sort work is the priority, try **Equality–Sort–Range (ESR)**. If a tight range
+can eliminate most candidates, compare **Equality–Range–Sort (ERS)** or a narrower
+filter-only index and budget for sorting. Keep the query's sort and tie-breaker.
 
-1. **Equality** fields first (fields with `$eq` / exact match)
-2. **Sort** fields next (fields in the `sort` specification)
-3. **Range** fields last (fields with `$gt`, `$lt`, `$gte`, `$lte`, `$in`)
+[Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+describe in-memory sorting without index pushdown. The more specific
+[ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
+documents pushdown for eligible ordered indexes and query shapes. Do not apply
+community MongoDB's equality–sort–range (ESR) rule as a managed-service guarantee,
+or infer managed behavior from a local open-source DocumentDB plan. Verify the
+index type and the exact managed plan before attributing ordering to an index.
 
-**Example:**
-Query: `db.orders.find({status: 'shipped', region: 'US'}).sort({date: -1})`
-Recommended index: `{status: 1, region: 1, date: -1}`
-(Two equality fields, then sort field)
+### Step 5: Verify the recommendation
 
-### Step 5: Verify (Optional)
-
-After creating the recommended index, re-run the explain to confirm improvement:
-
-1. Create the index (with user approval)
-2. Re-run `explain_operation` (MCP) or `.explain("executionStats")` (mongosh) with the same query
-3. Compare metrics before and after
+With user approval for any index creation, compare the same query before and
+after the build on representative data. Report whether fewer keys or documents
+were examined and whether the plan still sorts; those are separate findings.
+Without that evidence, leave the recommendation unverified.
 
 ## Example Workflow
 
-**User:** "Why is this query slow?
-`db.orders.find({status: 'shipped', region: 'US'}).sort({date: -1})`"
+**User:** “Why is this query slow?”
 
-**If MCP connection is available**, run steps 1–3:
+```javascript
+db.orders.find({ status: "shipped", region: "US" }).sort({ date: -1 })
+```
 
-1. **Check existing indexes:**
-   - Call `list_indexes` with database=`store`, collection=`orders`
-   - Result shows: `{_id: 1}`, `{status: 1}`, `{date: -1}`
+**Summary-only:** `status` and `region` filter orders; `date` only orders the
+matches. If the combination is selective and existing indexes do not already
+serve it, consider `{ status: 1, region: 1 }` to find the matching orders with
+less scanning. If order matters, compare an ordered `{ status: 1, region: 1, date: -1 }`:
+the two equality keys fix one group whose entries are sorted by date. Keep the query's
+`.sort({ date: -1 })`; only the target plan shows whether this path supplied the order.
 
-2. **Run explain:**
-   - Call `explain_operation` with operation=`{find: "orders", filter: {status: "shipped", region: "US"}, sort: {date: -1}}`
-   - Result: Uses `{status: 1}` index, then in-memory SORT,
-     totalKeysExamined: 50000, nReturned: 100
-
-3. **Fetch sample:**
-   - Call `find_documents` with limit=1 to understand the schema
-
-**If MCP is not available**, use mongosh directly:
+**Live verification, when requested:** inspect the index definitions and run
+`explain_operation` on that find, or use mongosh:
 
 ```javascript
 use store
 db.orders.getIndexes()
-db.orders.find({status: "shipped", region: "US"}).sort({date: -1}).explain("executionStats")
-db.orders.findOne()
+db.orders.find({ status: "shipped", region: "US" }).sort({ date: -1 }).explain("executionStats")
 ```
 
-4. **Diagnose:** This query targets 100 docs but scans 50K index entries (poor
-   selectivity: 0.002). In-memory sort adds overhead. The `{status: 1}` index
-   doesn't support both filter fields or sort.
-
-5. **Recommend:** Create compound index `{status: 1, region: 1, date: -1}`
-   following ESR (two equality fields, then sort). This eliminates in-memory
-   sort and improves selectivity.
+Compare the observed scan work and sorting with the baseline. Do not report a
+sort as eliminated just because the filter became cheaper.
 
 ## Azure DocumentDB Specifics
 
@@ -249,9 +231,9 @@ db.orders.findOne()
 - **Compound index limit**: Check current Azure documentation for maximum
   number of fields in a compound index
 - **Index builds**: Index creation on Azure DocumentDB may take time for large collections;
-  the operation runs in the background
-- **Covered queries**: Azure DocumentDB supports covered queries (index-only scans) when
-  all queried and projected fields are in the index
+  plan for build load and check the build mode (unique builds can block writes)
+- **Covered queries**: Eligible ordered indexes can support index-only reads.
+  Verify document fetches in the plan; a matching field list is not proof
 - **Vector search**: Azure DocumentDB supports vector indexes (IVF, HNSW) for similarity
   search. If IVF recall is poor, recommend switching to HNSW.
 
@@ -270,7 +252,7 @@ db.orders.findOne()
 ## Safety Rules
 
 - **NEVER create or drop indexes without explicit user approval**
-- Always explain what the index change will do and why before asking for
+- Always explain the expected benefit and cost of the change before asking for
   approval
 - If the collection has many existing indexes (>15), warn about the overhead of
   adding more

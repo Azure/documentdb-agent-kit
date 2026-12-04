@@ -1,86 +1,45 @@
-# index-compound-esr
+# Compound indexes for managed Azure DocumentDB (with MongoDB compatibility)
 
 **Category:** Indexing · **Priority:** CRITICAL
 
-## Why it matters
+## Which index are you designing?
 
-A compound index over the right columns, in the right order, can serve **multiple** query shapes at once — and eliminates the expensive blocking in-memory sort that appears when the sort field isn't in the index prefix. The standard recipe is the **ESR rule**: order fields as **Equality → Sort → Range**.
+The [general indexing limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations) describe in-memory sorting; the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules) documents sort pushdown for particular index and query shapes. Inspect the **specific** `db.orders.getIndexes()` entry. `storageEngine.enableOrderedIndexes: true` means ordered; false or absent **in the complete entry** means traditional. A ticket that omits the options, a key pattern alone, or a cluster default does not identify an existing index.
 
-Prefer **one well-designed compound index** over many overlapping single-field indexes. MongoDB's index-intersection planner can combine two single-field indexes, but the result is almost always slower than a purpose-built compound index and confuses the planner.
+- **Traditional:** index selective filters or a constraint. Its compound paths have independent index trees. Filtering may leave fewer rows to sort, but this index does not supply their order.
+- **Ordered compound:** the query must filter on the first indexed path. For ordering, compare the requested paths in sequence and their directions (forward or complete reverse). A missing or varying intervening key can break the order; a partial direction match can leave a residual sort.
 
-Azure DocumentDB allows up to **32 fields** in a compound index, but any compound index beyond 3–4 fields is almost always a sign the query shape is wrong.
-
-## Index-prefix rule
-
-A compound index serves any query whose fields are a **left-to-right prefix** of the index. Sort fields must also match the prefix position. Given:
+## Equality–Sort–Range (ESR) or Equality–Range–Sort (ERS)?
 
 ```javascript
-db.products.createIndex({ category: 1, brand: 1, price: 1 });
+db.orders.find({ tenantId: "t1", total: { $gt: 100 } }).sort({ createdAt: -1 });
 ```
 
-| Query | Uses index? |
-|---|---|
-| `find({ category })` | ✅ prefix `{category}` |
-| `find({ category, brand })` | ✅ prefix `{category, brand}` |
-| `find({ category, brand, price: {$lte: 500} })` | ✅ full index |
-| `find({ brand })` | ❌ skips `category` |
-| `find({ price: {$lte: 500} })` | ❌ skips `category, brand` |
-| `find({ category }).sort({ price: -1 })` | ⚠️ sort skips `brand` — blocking SORT stage |
+For this query, compare two **ordered** key patterns:
 
-Design the index to match the **most-common** query's prefix; shorter-prefix queries come along for free.
+- **ESR — prioritize sorting:** `{ tenantId: 1, createdAt: -1, total: 1 }`. Within one tenant, entries are ordered by date across different totals. That order can matter even though `createdAt` isn't a predicate. A trailing `total` may require examining more entries to find matches.
+- **ERS — prioritize a selective range:** `{ tenantId: 1, total: 1, createdAt: -1 }`. This groups qualifying totals together, but dates are ordered *within each total*, not across all qualifying totals. Compare the cost of a separate sort; if `createdAt` serves no other purpose, also compare the narrower `{ tenantId: 1, total: 1 }`.
 
-## Incorrect
+Use ESR and ERS to choose candidates to test, not to promise managed sort pushdown. One scalar equality fixes a prefix value; a range or multi-value `$in` does not. Learn requires a prefix match for `$in` or non-equality shapes. It does not show the three-key `createdAt`-only sort above: logical order within a tenant is not proof of managed suffix-only pushdown. Keep the requested sort and compare the exact plans.
 
-Single-field indexes that can't serve a compound query shape:
+### Ordered-index example: same keys, different eligibility
 
 ```javascript
-db.orders.createIndex({ status: 1 });
-db.orders.createIndex({ createdAt: -1 });
-
-db.orders.find({ status: "open" }).sort({ createdAt: -1 });
-// explain: IXSCAN on status_1, then blocking SORT stage
-// totalDocsExamined >> nReturned
+// Learn's prefix example, with renamed keys and a descending second key:
+// ordered { tenantId: 1, total: -1 }
+const filter = { tenantId: "t1", total: { $in: [100, 200] } };
+db.orders.find(filter).sort({ tenantId: 1, total: -1 }); // Eligible: matches the prefix and directions.
+db.orders.find(filter).sort({ total: -1 });              // In-memory sort per the guide: omits the prefix in this $in shape.
 ```
 
-Putting a range field before a sort field in a compound index:
+Here `$in` is on **total**, not `tenantId`. When `$in` is on the **leading** path, skipping that path would also cross multiple distinct groups; see the [forward/reverse eligibility example](../query-optimization/query-explain-plan.md). Eligibility concerns this index, not which plan the optimizer selects.
 
-```javascript
-db.orders.createIndex({ total: 1, createdAt: -1 });   // range before sort
+## When a sort field also filters rows
 
-db.orders.find({ total: { $gt: 100 } }).sort({ createdAt: -1 });
-// Index satisfies the range, but cannot serve the sort — blocking SORT again.
-```
+On a later page ordered by `createdAt` and `_id`, a continuation predicate might select documents older than the last timestamp, or documents at that timestamp with a smaller `_id`. Those fields now help define **which rows qualify**, not just their order. Evaluate the filtering benefit of a scoped compound candidate on both branches. Keep the explicit sort and use the same BSON types as the stored values; neither the compound candidate nor the existing `_id` index guarantees that the sort disappears.
 
-## Correct
+## What counts as an improvement?
 
-Apply ESR: **Equality first, then Sort, then Range.**
+Compare the same query before and after on representative data: check returned rows and order, examined work, repeated latency and index write/storage cost. Record what the target's `explain("executionStats")` actually reports. If you have only a summary, don't infer the physical sort or scan from a timing or document count. Sorting remaining in the plan is not a failed filter optimization.
 
-```javascript
-db.orders.createIndex({ status: 1, createdAt: -1, total: 1 });
-//                     └─ equality ─┘  └─ sort ─┘  └ range ┘
-
-db.orders.find({ status: "open", total: { $gt: 100 } })
-         .sort({ createdAt: -1 })
-         .explain("executionStats");
-// Expect: IXSCAN, no SORT stage, keysExamined ≈ docsExamined ≈ nReturned
-```
-
-One compound index can serve many query shapes that share its prefix:
-
-```javascript
-db.orders.createIndex({ customerId: 1, status: 1, createdAt: -1 });
-
-// All of these can use it (index prefix rule):
-db.orders.find({ customerId: "c1" });
-db.orders.find({ customerId: "c1", status: "open" });
-db.orders.find({ customerId: "c1", status: "open" }).sort({ createdAt: -1 });
-// But NOT: db.orders.find({ status: "open" })  — no customerId, breaks prefix
-```
-
-**Sort direction:** for a single sort field, direction doesn't matter (reverse scan). For multi-field sorts, the index direction must match the sort direction (or be its exact inverse): `{ a: 1, b: -1 }` serves `sort({ a: 1, b: -1 })` and `sort({ a: -1, b: 1 })` — not `sort({ a: 1, b: 1 })`.
-
-## References
-
-- [MongoDB ESR rule](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/)
-- [MongoDB compound indexes](https://www.mongodb.com/docs/manual/core/index-compound/)
-- Companion: [query-optimizer/references/core-indexing-principles.md](../query-optimizer/references/core-indexing-principles.md)
+For another engine or deployment, verify its own documented behavior. See also [core indexing principles](../query-optimizer/references/core-indexing-principles.md).

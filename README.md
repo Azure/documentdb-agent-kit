@@ -115,6 +115,8 @@ docs/                    # Skills, diagnostics, testing, and installation guidan
 
 ## Installation
 
+**Claude Code only:** [Install the combined `documentdb` plugin for one project](docs/installation/plugin-marketplaces.md#claude-code-azure-repository-marketplace) from the Azure repository marketplace. Check the installed version and MCP source before starting Claude. This does not require an Anthropic directory listing.
+
 The kit ships with a one-command installer that wires both the **skills** and
 the [`microsoft/documentdb-mcp`](https://github.com/microsoft/documentdb-mcp)
 server into every detected MCP client. Pick your platform:
