@@ -76,6 +76,16 @@ class TestMcpLaunchSource(unittest.TestCase):
             with self.subTest(path=path):
                 check_source_description((ROOT / path).read_text(encoding="utf-8"))
 
+    def test_bundled_mcp_docs_never_add_a_commit_or_tag_to_the_server_url(self):
+        # Only the bundled MCP source is moving. A user-selected kit revision and
+        # the separate installer’s optional --mcp-ref are not affected.
+        for path in ("AGENTS.md", "GEMINI.md", "docs/installation/updating.md",
+                     "docs/installation/plugin-marketplaces.md", "skills/mcp-setup/SKILL.md"):
+            with self.subTest(path=path):
+                text = (ROOT / path).read_text(encoding="utf-8")
+                self.assertIn(TARGET, text)
+                self.assertNotIn(TARGET + "#", text)
+
     def test_update_policy_distinguishes_default_branch_cache_and_optional_installer_pin(self):
         text = (ROOT / "docs/installation/updating.md").read_text(encoding="utf-8")
         for phrase in ("Node.js 20+", "Git", "installs dependencies", "builds the server",
