@@ -11,3 +11,10 @@ MongoDB driver usage patterns that apply across Node.js, Python, Java, Go, and .
 ## Rules
 
 - [driver-singleton-client](driver-singleton-client.md) — Reuse `MongoClient` as a process-wide singleton; never create a new client per request.
+
+## Optional live verification
+
+For separately authorized, relevant live checks on a confirmed target, follow
+[permission-aware MCP verification](../mcp-setup/authoring-verification.md).
+Author-only/offline work makes zero MCP calls; a denial is not permission to
+switch tools or profiles.

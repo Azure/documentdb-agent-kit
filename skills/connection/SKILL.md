@@ -271,3 +271,10 @@ For every connection parameter you provide, ensure you have enough context about
 the user's application to justify the values. If not, ask targeted questions
 first. If you get no answer, make a reasonable assumption, disclose it, and
 comment the relevant parameters in the code.
+
+## Optional live verification
+
+For separately authorized, relevant live checks on a confirmed target, follow
+[permission-aware MCP verification](../mcp-setup/authoring-verification.md).
+Author-only/offline work makes zero MCP calls; a denial is not permission to
+switch tools or profiles.
