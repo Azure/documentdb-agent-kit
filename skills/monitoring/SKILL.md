@@ -6,6 +6,8 @@ license: MIT
 
 # Monitoring & Diagnostics — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 ## Rules
 
 - [monitoring-slow-query-log](monitoring-slow-query-log.md) — Enable diagnostic settings and analyze slow-query logs in Log Analytics.

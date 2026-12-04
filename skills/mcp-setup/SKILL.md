@@ -5,6 +5,8 @@ description: Guide users through installing and configuring the DocumentDB MCP s
 
 # DocumentDB MCP Server Setup
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 This skill guides users through wiring the
 [`microsoft/documentdb-mcp`](https://github.com/microsoft/documentdb-mcp)
 server into an agentic client and pointing it at Azure DocumentDB (or another
@@ -41,9 +43,34 @@ password that grant database access. The agent MUST follow these rules:
 If any step below appears to require a credential value, treat it as a
 placeholder for the user to fill in locally.
 
+## Before recommending setup
+
+Inspect the current client's effective supported skill catalog or a known relevant
+skill file first, using only accessible known locations. Do not recursively search
+home directories or read secret-bearing MCP configuration to detect skills.
+A discoverable relevant skill is usable without reinstalling the Kit. Basename
+folders such as `connection/`, name-based folders such as `documentdb-connection/`,
+symlinks, and Windows copies are all possible; none alone proves activation.
+
+Report skills/provenance and verified revision or unknown (including partial or
+mixed sets) separately from MCP tools exposed/not exposed, target confirmed/unknown,
+and authorized read verified/denied/not attempted. Older unstamped files mean
+version unknown, not Kit missing. Attribution is not a trust certificate; neither
+a checkout nor a stale marker proves client discovery or MCP health. See the
+[verification guide](../../docs/installation/verify.md) for evidence examples.
+
+Do not recommend install/update when the relevant skills already meet the task.
+For offline/text authoring, continue without MCP. Do not start a server or make a
+probe merely to say it is present. When live work needs unavailable MCP tools,
+explain the gap and offer setup; proceed only after an explicit setup request or
+choice. No automatic configuration rewrites. If skills are already available and
+the user chooses MCP setup, the existing `--mcp-only` / `-McpOnly` installer modes
+avoid reinstalling skills; see [flags](../../docs/installation/requirements-and-flags.md).
+
 ## Fastest path: bundled installer
 
-If the user wants the quickest path and is willing to run a script, point them
+After the user explicitly chooses installation, if they want the quickest path
+and are willing to run a script, point them
 at the kit's installer, which installs both this skill pack and the MCP server
 into every detected client in one command:
 
@@ -179,14 +206,21 @@ If the file doesn't exist yet, create it with a single top-level object:
 If it already has other servers, **add** the `DocumentDB` entry inside the
 existing `mcpServers` object — don't overwrite the whole file.
 
-## Step 5: Restart the client and verify
+## Step 5: Restart after chosen setup; verify only when authorized
 
-1. **Fully quit** the client (not just close the window).
-2. Reopen it.
-3. Ask the agent to list available DocumentDB tools, or run a tool directly
-   (the agent should pass `connection_profile: "default"`):
-   - `list_databases` — confirms the server is reachable and the profile works
-   - `db_stats` — basic round-trip check
+After the user has chosen and completed configuration, fully quit and reopen that
+client. Inspect its exposed tool catalog without invoking a database operation.
+Tool exposure is not a confirmed target, authorization, or a successful connection.
+
+Only if the task includes authorized live verification, confirm the intended named
+profile and database/collection from non-secret context, then use the relevant
+least-privilege read supported by the actual runtime schema. Do not assume `default`
+is the intended target or require unrelated database enumeration. On an unknown or
+wrong target, do not call. On denial, report denied and stop that operation; do not
+switch profile, shell, or driver to bypass it. A successful scoped read proves only
+that operation at that time, not general health or write permission. Otherwise
+report not attempted and continue with static guidance. See
+[verification](../../docs/installation/verify.md).
 
 ## Troubleshooting
 

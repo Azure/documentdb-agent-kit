@@ -5,6 +5,8 @@ license: MIT
 ---
  
 # Deploy Azure DocumentDB
+
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
  
 Interactive skill for provisioning a managed **Azure DocumentDB** cluster (resource type `Microsoft.DocumentDB/mongoClusters`, API `2026-06-01`). Azure DocumentDB is the managed Azure service built on the open-source [`microsoft/documentdb`](https://github.com/microsoft/documentdb) engine.
  

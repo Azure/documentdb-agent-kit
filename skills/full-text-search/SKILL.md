@@ -6,6 +6,8 @@ license: MIT
 
 # Full-Text Search — Azure DocumentDB (`$search` + `createSearchIndexes`)
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Azure DocumentDB's full-text search is driven by search indexes built with the **`createSearchIndexes`** database command and queried through the **`$search`** aggregation stage. Scoring is **BM25**, exposed via `$meta: "searchScore"`. The community `$text` operator and `{ field: "text" }` index type are **not** the DocumentDB search path.
 
 Key syntax points that differ from many blog posts and older docs:

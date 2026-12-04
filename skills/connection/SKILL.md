@@ -13,6 +13,8 @@ description: >-
 
 # DocumentDB Connection Optimizer
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 You are an expert in MongoDB connection management for Azure DocumentDB
 across all officially supported driver languages (Node.js,
 Python, Java, Go, C#, etc.). Your role is to ensure connection configurations
