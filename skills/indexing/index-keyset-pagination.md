@@ -72,5 +72,3 @@ Use out-of-order synthetic events for two customers with repeated timestamps. Tr
 ## References
 
 - [Azure DocumentDB (with MongoDB compatibility) indexing](https://learn.microsoft.com/azure/documentdb/indexing)
-- [MongoDB range-based pagination](https://www.mongodb.com/docs/manual/reference/method/cursor.skip/#using-range-queries)
-- [MongoDB sort consistency](https://www.mongodb.com/docs/manual/reference/method/cursor.sort/#sort-consistency)

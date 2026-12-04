@@ -102,6 +102,5 @@ Register this after the JSON parser and routes. Validate cursor components with 
 
 ## References
 
-- [MongoDB Node driver — insert documents](https://www.mongodb.com/docs/drivers/node/current/crud/insert/)
 - [Mongoose validation and casting](https://mongoosejs.com/docs/validation.html#cast-errors)
 - [Express JSON-parser errors](https://expressjs.com/en/resources/middleware/body-parser.html#errors)
