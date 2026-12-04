@@ -1,6 +1,6 @@
 ---
 name: documentdb-azure-deployment
-description: Author infrastructure-as-code without deploying, or deploy an Azure DocumentDB cluster (`Microsoft.DocumentDB/mongoClusters`) end-to-end — Bicep (primary), Azure CLI (`documentdb` extension), Terraform, or the Azure portal. Every step has a scriptable command, so it works the same for a developer at a terminal, a CI pipeline, or a coding agent. Covers resource-group creation, cluster parameters (tier, storage, server version, sharding, HA), firewall rule configuration, retrieving the connection string, and teardown. Use when the user asks to provision, create, deploy, or spin up an Azure DocumentDB cluster, or wants infrastructure-as-code for one.
+description: Author infrastructure-as-code without deploying, or deploy an Azure DocumentDB (with MongoDB compatibility) cluster (`Microsoft.DocumentDB/mongoClusters`) end-to-end — Bicep (primary), Azure CLI (`documentdb` extension), Terraform, or the Azure portal. Every step has a scriptable command, so it works the same for a developer at a terminal, a CI pipeline, or a coding agent. Covers resource-group creation, cluster parameters (tier, storage, server version, sharding, HA), firewall rule configuration, retrieving the connection string, and teardown. Use when the user asks to provision, create, deploy, or spin up an Azure DocumentDB (with MongoDB compatibility) cluster, or wants infrastructure-as-code for one.
 license: MIT
 ---
  
@@ -11,7 +11,7 @@ Interactive skill for provisioning a managed **Azure DocumentDB** cluster (resou
 For running DocumentDB locally instead (Docker / Compose), use `documentdb-local-deployment`. For connection-string tuning after the cluster exists, use `documentdb-connection`.
  
 > **Easy to mix up**
-> - **CLI:** Azure DocumentDB uses `az documentdb mongocluster`, from the `documentdb` extension (check prerequisites only in deploy mode below). The older `az cosmosdb mongocluster` commands in the `cosmosdb-preview` extension date from before the service was renamed; don't use them for new work.
+> - **CLI:** Azure DocumentDB (with MongoDB compatibility) uses `az documentdb mongocluster`, from the `documentdb` extension (check prerequisites only in deploy mode below). The older `az cosmosdb mongocluster` commands in the `cosmosdb-preview` extension date from before the service was renamed; don't use them for new work.
 > - **API version:** use `2026-06-01` for new templates. Many older samples and blog posts use `2024-07-01`.
 > - **Portal and scripts:** the portal is a good way to look around, but every step below also has a command. Use the commands for anything you want to repeat, review, or automate.
  

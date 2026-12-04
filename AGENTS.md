@@ -38,7 +38,7 @@ Tools available on this route: `document-bloat-advisor`, `index-redundancy-finde
 
 ### Route B — Text skills (default): skill routing (do this first)
 
-**Author-only exception:** When the user asks only for Azure DocumentDB IaC,
+**Author-only exception:** When the user asks only for Azure DocumentDB (with MongoDB compatibility) IaC,
 placeholder files, or an offline deployment plan, route directly to
 [`documentdb-azure-deployment`](skills/azure-deployment/SKILL.md#choose-mode-before-step-0)
 and choose author-only before any preflight. If `find-skills` is absent, bypass
