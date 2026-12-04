@@ -6,6 +6,12 @@
 - Codex now installs the plugin at the marketplace revision you select instead of fetching the plugin separately from `main`. The plugin and marketplace names are unchanged.
 - Correct managed Azure DocumentDB (with MongoDB compatibility) query and indexing guidance: distinguish traditional filter indexes from ordered indexes that can supply eligible sort orders; verify the target plan before claiming sort elimination.
 
+## 2026-12-03 - Review skills-data-modeling
+
+Update these files for the listed review findings; shared files and dependent fixes are deferred:
+
+- `skills/data-modeling/model-schema-versioning.md`
+
 ## 2026-11-12 — Keep local examples working on DocumentDB 1.2
 
 The 1.2 `documentdb-local` image refuses to start without a password. The
