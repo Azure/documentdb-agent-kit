@@ -24,10 +24,13 @@ def naming_section(agents):
 
 def check_identity(case, agents):
     intro = agents.split("\n\n", 2)[1]
-    case.assertRegex(intro, r"Azure DocumentDB.*managed Azure service")
+    case.assertIn("Azure DocumentDB (with MongoDB compatibility)", intro)
+    case.assertIn("managed Azure service", intro)
     case.assertEqual(links(intro).get("DocumentDB"), ENGINE)
     section = naming_section(agents)
     plain = section.replace("**", "")
+    case.assertIn("Azure DocumentDB (with MongoDB compatibility) is the managed Azure service", plain)
+    case.assertIn("Azure DocumentDB (2014–2017)", plain)
     case.assertRegex(plain, r"formerly named\s+vCore-based Azure Cosmos DB for MongoDB")
     case.assertRegex(plain, r"distinct from\s+Azure Cosmos DB for MongoDB \(RU\)")
     case.assertRegex(plain, r"Amazon DocumentDB.*AWS")
@@ -59,6 +62,13 @@ class TestProductNaming(unittest.TestCase):
     def test_managed_service_identity(self):
         check_identity(self, self.agents)
 
+    def test_qualified_current_service_name_in_readme_and_naming_guidance(self):
+        canonical = "Azure DocumentDB (with MongoDB compatibility)"
+        self.assertIn(canonical, self.readme)
+        shortened = self.agents.replace(canonical, "Azure DocumentDB")
+        with self.assertRaises(AssertionError):
+            check_identity(self, shortened)
+
     def test_managed_capacity_not_request_units(self):
         check_capacity(self, self.agents)
 
@@ -74,12 +84,12 @@ class TestProductNaming(unittest.TestCase):
             with self.subTest(rule=name):
                 text = (ROOT / "skills" / "data-modeling" / (name + ".md")).read_text(encoding="utf-8")
                 why = text.split("## Why it matters", 1)[1].split("\n## ", 1)[0]
-                self.assertIn("Azure DocumentDB", why)
+                self.assertIn("Azure DocumentDB (with MongoDB compatibility)", why)
                 self.assertNotRegex(why, r"Cosmos DB for MongoDB vCore|\bin vCore\b")
                 references = links(text.split("## References", 1)[1])
                 self.assertIn(target, references.values())
                 if target == DOCS:
-                    self.assertEqual(references.get("Azure DocumentDB documentation"), DOCS)
+                    self.assertEqual(references.get("Azure DocumentDB (with MongoDB compatibility) documentation"), DOCS)
 
     def test_rejects_ru_identity_conflation(self):
         mutated = self.agents.replace("It is distinct from", "It is the same service as", 1)

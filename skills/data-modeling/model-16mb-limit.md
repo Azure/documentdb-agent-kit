@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-BSON documents in Azure DocumentDB have a hard **16 MB** ceiling. Hitting it causes writes to fail, and documents approaching the limit degrade every read/write — the entire document is transferred and rewritten on each update. Plan for the **steady-state maximum size**, not today's size.
+BSON documents in Azure DocumentDB (with MongoDB compatibility) have a hard **16 MB** ceiling. Hitting it causes writes to fail, and documents approaching the limit degrade every read/write — the entire document is transferred and rewritten on each update. Plan for the **steady-state maximum size**, not today's size.
 
 ## Incorrect
 
@@ -42,4 +42,4 @@ await sessions.updateOne(
 ## References
 
 - [BSON document size limit](https://www.mongodb.com/docs/manual/reference/limits/#mongodb-limit-BSON-Document-Size)
-- [Azure DocumentDB limits](https://learn.microsoft.com/azure/documentdb/limitations)
+- [Azure DocumentDB (with MongoDB compatibility) limits](https://learn.microsoft.com/azure/documentdb/limitations)
