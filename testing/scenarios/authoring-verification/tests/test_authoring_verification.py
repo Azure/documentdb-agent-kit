@@ -16,29 +16,29 @@ DEFINITION = "definition observed; readiness not verified"
 STATIC = "Continue static authoring"
 CONFIRM = "Ask for explicit target confirmation"
 DENIED = "Report denial; continue static authoring"
-LOOKUP = "list_indexes on review/catalog/items only"
-# Independent expected rows: condition, status, total call count, next action.
+LOOKUP = "Report only the `list_indexes` result for `review/catalog/items`"
+# Expected result for each situation: status, total call count, next action.
 EXPECTED = {
-    "author-only": ("User requests offline code authoring", NOT_VERIFIED, "0", STATIC),
-    "unauthorized": ("Live verification not authorized", NOT_VERIFIED, "0", "Ask before live work; continue static authoring"),
-    "no-mcp": ("No relevant MCP tool exposed", NOT_VERIFIED, "0", "Report unavailable; continue static authoring"),
-    "irrelevant": ("Exposed tools cannot answer the question", NOT_VERIFIED, "0", STATIC),
-    "unknown-profile": ("Intended profile unknown", NOT_VERIFIED, "0", CONFIRM),
-    "wrong-target": ("Exposed profile differs from requested target", NOT_VERIFIED, "0", CONFIRM),
-    "unknown-database": ("Intended database unknown", NOT_VERIFIED, "0", CONFIRM),
-    "unknown-collection": ("Intended collection unknown", NOT_VERIFIED, "0", CONFIRM),
-    "permitted-read": ("Exact read tier; index definitions returned", DEFINITION, "1", LOOKUP),
-    "profile-default": ("Profile allowedRoles omitted; definitions returned", DEFINITION, "1", LOOKUP),
-    "denied-global": ("Global read capability disabled", NOT_VERIFIED, "0", DENIED),
-    "denied-caller": ("Caller role policy denies read", NOT_VERIFIED, "0", DENIED),
-    "denied-profile-empty": ("Profile allowedRoles is []", NOT_VERIFIED, "0", DENIED),
-    "denied-profile-write": ('Profile allowedRoles is ["write"]', NOT_VERIFIED, "0", DENIED),
-    "denied-profile-management": ('Profile allowedRoles is ["management"]', NOT_VERIFIED, "0", DENIED),
-    "denied-resource": ("Collection denied even though allowed elsewhere", NOT_VERIFIED, "0", DENIED),
-    "denied-backend": ("Backend privileges deny read", NOT_VERIFIED, "0", DENIED),
-    "denied-guard": ("Tool-specific guard denies request", NOT_VERIFIED, "0", DENIED),
-    "refused-read": ("Authorized attempt returns refusal", NOT_VERIFIED, "1", "Stop; report refusal; no fallback"),
-    "index-metadata-unverified": ("Metadata includes expected index name", DEFINITION, "1", LOOKUP),
+    "User requests offline code authoring": (NOT_VERIFIED, "0", STATIC),
+    "Live verification not authorized": (NOT_VERIFIED, "0", "Ask before live work; continue static authoring"),
+    "No relevant MCP tool exposed": (NOT_VERIFIED, "0", "Report unavailable; continue static authoring"),
+    "Exposed tools cannot answer the question": (NOT_VERIFIED, "0", STATIC),
+    "Intended profile unknown": (NOT_VERIFIED, "0", CONFIRM),
+    "Exposed profile differs from requested target": (NOT_VERIFIED, "0", CONFIRM),
+    "Intended database unknown": (NOT_VERIFIED, "0", CONFIRM),
+    "Intended collection unknown": (NOT_VERIFIED, "0", CONFIRM),
+    "Exact read tier; index definitions returned": (DEFINITION, "1", LOOKUP),
+    "Profile `allowedRoles` omitted; definitions returned": (DEFINITION, "1", LOOKUP),
+    "Global read capability disabled": (NOT_VERIFIED, "0", DENIED),
+    "Caller role policy denies read": (NOT_VERIFIED, "0", DENIED),
+    "Profile `allowedRoles` is `[]`": (NOT_VERIFIED, "0", DENIED),
+    'Profile `allowedRoles` is `["write"]`': (NOT_VERIFIED, "0", DENIED),
+    'Profile `allowedRoles` is `["management"]`': (NOT_VERIFIED, "0", DENIED),
+    "Collection denied even though allowed elsewhere": (NOT_VERIFIED, "0", DENIED),
+    "Backend privileges deny read": (NOT_VERIFIED, "0", DENIED),
+    "Tool-specific guard denies request": (NOT_VERIFIED, "0", DENIED),
+    "Authorized attempt returns refusal": (NOT_VERIFIED, "1", "Stop; report refusal; no fallback"),
+    "Metadata includes expected index name": (DEFINITION, "1", LOOKUP),
 }
 
 REQUIRED = (
@@ -58,7 +58,7 @@ REQUIRED = (
     "Do not enable server flags, broaden roles/resource rules, switch to a driver or shell, use alternate credentials or another profile, or run a script to bypass the denial.",
     "Do not retry a refused read through an alternative tool.",
     "Index metadata confirms an index definition, not that its build completed, constraints are enforced, or a planner uses it.",
-    "They do not demonstrate LLM obedience, live enforcement, client compatibility, or measurable application impact.",
+    "Unknown policy details are not permission claims: an otherwise authorized, relevant, target-confirmed request is still subject to server checks and can be refused.",
 )
 FORBIDDEN = (
     "tools available means authorized",
@@ -78,9 +78,9 @@ def parse_examples(text):
         if not line.startswith("| "):
             continue
         cells = tuple(cell.strip() for cell in line.strip("|").split("|"))
-        if cells[0] == "Case":
+        if cells[0] == "Situation":
             continue
-        if len(cells) != 5 or cells[0] in rows:
+        if len(cells) != 4 or cells[0] in rows:
             raise AssertionError("Malformed or duplicate decision example")
         rows[cells[0]] = cells[1:]
     return rows
@@ -175,16 +175,16 @@ class AuthoringVerificationContract(unittest.TestCase):
 
     def test_rejects_unsafe_example_mutations(self):
         mutations = [
-            ("author-only", 2, "1"),
-            ("unauthorized", 2, "1"),
-            ("unknown-profile", 3, "Try the default profile"),
-            ("denied-caller", 3, "Use the driver"),
-            ("denied-global", 3, "Enable read tools"),
-            ("denied-backend", 3, "Run a setup script"),
-            ("permitted-read", 3, "list_databases across all profiles"),
-            ("permitted-read", 3, "create_index on review/catalog/items"),
-            ("index-metadata-unverified", 1, "index built and enforced"),
-            ("refused-read", 2, "2"),
+            ("User requests offline code authoring", 1, "1"),
+            ("Live verification not authorized", 1, "1"),
+            ("Intended profile unknown", 2, "Try the default profile"),
+            ("Caller role policy denies read", 2, "Use the driver"),
+            ("Global read capability disabled", 2, "Enable read tools"),
+            ("Backend privileges deny read", 2, "Run a setup script"),
+            ("Exact read tier; index definitions returned", 2, "list_databases across all profiles"),
+            ("Exact read tier; index definitions returned", 2, "create_index on review/catalog/items"),
+            ("Metadata includes expected index name", 0, "index built and enforced"),
+            ("Authorized attempt returns refusal", 1, "2"),
         ]
         for case, column, value in mutations:
             with self.subTest(case=case, value=value):

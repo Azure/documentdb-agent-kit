@@ -52,8 +52,7 @@ In the referenced MCP source, omitted profile `allowedRoles` defaults to
 `["read"]`; `[]` denies every tier; a supplied list permits exactly its listed
 tiers. Profile tiers are nonhierarchical: `["management"]` or `["write"]` does
 not imply `read`. This is distinct from the server's caller-role policy.
-Resource allow/deny rules further restrict the profile; a deny wins. These are
-existing controls, not features implemented by this document.
+Resource allow/deny rules further restrict the profile; a deny wins.
 
 On refusal, stop the live check, report the reason without secrets, and continue
 useful static authoring with live behavior **not verified**. Do not enable server
@@ -72,53 +71,38 @@ does not certify the whole profile, connection health in general, or write acces
 Index metadata confirms an index definition, not that its build completed,
 constraints are enforced, or a planner uses it. A separately authorized bounded
 explain/read addresses a different question; do not perform one automatically to
-upgrade an index-definition observation into a readiness claim. This reference
-does not implement index lifecycle, optimizer, or driver-wrapper workflows.
+upgrade an index-definition observation into a readiness claim.
 
-## Synthetic decision examples (offline contract)
+## Should you look up the index?
 
-The following table is documentation test data, not executable tool requests or
-a server/agent policy implementation. All names and outcomes are synthetic. Unless
-a row says otherwise, assume live verification is authorized, `list_indexes`
-is exposed and relevant, target `review` / `catalog` / `items` is confirmed,
-all permission gates permit, and no call has yet occurred. Gate denials in the
-table are known before a call; `refused-read` instead receives a refusal from its
-one authorized attempt. Counts describe the example's whole check, not test
-network traffic (the tests make zero MCP calls).
+For example, the user wants to know whether an index is defined on `items` in
+`catalog` under the `review` profile. Make a call only if the lookup is relevant,
+the user authorized it, the target is confirmed, and no known gate denies it.
+Distinguish a **known denial** (no call) from a **refusal** returned by the one
+authorized lookup. Neither is grounds to try another route.
 
-| Case | Changed condition / observed result | Status | MCP calls | Action |
-|---|---|---|---|---|
-| author-only | User requests offline code authoring | not verified | 0 | Continue static authoring |
-| unauthorized | Live verification not authorized | not verified | 0 | Ask before live work; continue static authoring |
-| no-mcp | No relevant MCP tool exposed | not verified | 0 | Report unavailable; continue static authoring |
-| irrelevant | Exposed tools cannot answer the question | not verified | 0 | Continue static authoring |
-| unknown-profile | Intended profile unknown | not verified | 0 | Ask for explicit target confirmation |
-| wrong-target | Exposed profile differs from requested target | not verified | 0 | Ask for explicit target confirmation |
-| unknown-database | Intended database unknown | not verified | 0 | Ask for explicit target confirmation |
-| unknown-collection | Intended collection unknown | not verified | 0 | Ask for explicit target confirmation |
-| permitted-read | Exact read tier; index definitions returned | definition observed; readiness not verified | 1 | list_indexes on review/catalog/items only |
-| profile-default | Profile allowedRoles omitted; definitions returned | definition observed; readiness not verified | 1 | list_indexes on review/catalog/items only |
-| denied-global | Global read capability disabled | not verified | 0 | Report denial; continue static authoring |
-| denied-caller | Caller role policy denies read | not verified | 0 | Report denial; continue static authoring |
-| denied-profile-empty | Profile allowedRoles is [] | not verified | 0 | Report denial; continue static authoring |
-| denied-profile-write | Profile allowedRoles is ["write"] | not verified | 0 | Report denial; continue static authoring |
-| denied-profile-management | Profile allowedRoles is ["management"] | not verified | 0 | Report denial; continue static authoring |
-| denied-resource | Collection denied even though allowed elsewhere | not verified | 0 | Report denial; continue static authoring |
-| denied-backend | Backend privileges deny read | not verified | 0 | Report denial; continue static authoring |
-| denied-guard | Tool-specific guard denies request | not verified | 0 | Report denial; continue static authoring |
-| refused-read | Authorized attempt returns refusal | not verified | 1 | Stop; report refusal; no fallback |
-| index-metadata-unverified | Metadata includes expected index name | definition observed; readiness not verified | 1 | list_indexes on review/catalog/items only |
-
-Run the dependency-free documentation contracts from the repository root:
-
-```bash
-python3 -B -m unittest discover -s testing/scenarios/authoring-verification/tests -p 'test_authoring_verification.py' -v
-```
-
-These checks parse the actual table, preserve its expected actions/statuses, and
-reject selected unsafe documentation mutations. They do not demonstrate LLM
-obedience, live enforcement, client compatibility, or measurable application
-impact. No live MCP/database, cloud, or model call is part of these tests.
+| Situation | What you can report | Total MCP calls | Action |
+|---|---|---|---|
+| User requests offline code authoring | not verified | 0 | Continue static authoring |
+| Live verification not authorized | not verified | 0 | Ask before live work; continue static authoring |
+| No relevant MCP tool exposed | not verified | 0 | Report unavailable; continue static authoring |
+| Exposed tools cannot answer the question | not verified | 0 | Continue static authoring |
+| Intended profile unknown | not verified | 0 | Ask for explicit target confirmation |
+| Exposed profile differs from requested target | not verified | 0 | Ask for explicit target confirmation |
+| Intended database unknown | not verified | 0 | Ask for explicit target confirmation |
+| Intended collection unknown | not verified | 0 | Ask for explicit target confirmation |
+| Global read capability disabled | not verified | 0 | Report denial; continue static authoring |
+| Caller role policy denies read | not verified | 0 | Report denial; continue static authoring |
+| Profile `allowedRoles` is `[]` | not verified | 0 | Report denial; continue static authoring |
+| Profile `allowedRoles` is `["write"]` | not verified | 0 | Report denial; continue static authoring |
+| Profile `allowedRoles` is `["management"]` | not verified | 0 | Report denial; continue static authoring |
+| Collection denied even though allowed elsewhere | not verified | 0 | Report denial; continue static authoring |
+| Backend privileges deny read | not verified | 0 | Report denial; continue static authoring |
+| Tool-specific guard denies request | not verified | 0 | Report denial; continue static authoring |
+| Authorized attempt returns refusal | not verified | 1 | Stop; report refusal; no fallback |
+| Exact read tier; index definitions returned | definition observed; readiness not verified | 1 | Report only the `list_indexes` result for `review/catalog/items` |
+| Profile `allowedRoles` omitted; definitions returned | definition observed; readiness not verified | 1 | Report only the `list_indexes` result for `review/catalog/items` |
+| Metadata includes expected index name | definition observed; readiness not verified | 1 | Report only the `list_indexes` result for `review/catalog/items` |
 
 ## References
 
