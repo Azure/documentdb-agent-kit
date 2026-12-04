@@ -20,6 +20,10 @@ Thanks for helping improve the documentdb-agent-kit!
 - Prefer examples in JavaScript/Node, Python, and C# where reasonable.
 - Mark vCore-specific behavior explicitly (e.g., `cosmosSearch`, cluster tiers, HA model).
 
+## Documentation sources
+
+For Azure DocumentDB (with MongoDB compatibility), cite the relevant Microsoft Learn page. For the open-source engine, cite the DocumentDB project. Do not link to MongoDB vendor manuals, driver documentation or their mirrors. If there is no equivalent source, omit the citation rather than implying Microsoft documents or supports the behavior. Driver identifiers, connection-string schemes and required binary downloads are not documentation links.
+
 ## PRs
 
 Small focused PRs are preferred. Add a CHANGELOG entry for each merged PR.
