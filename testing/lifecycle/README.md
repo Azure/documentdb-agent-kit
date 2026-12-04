@@ -50,7 +50,7 @@ fail. Mocks are an API-shaped test fixture, **not a MongoDB or Mongoose emulator
 
 These tests demonstrate **mocked lifecycle ordering and process-exit contracts**.
 They do not verify unique-index enforcement, MongoDB/Mongoose wire behavior,
-Azure DocumentDB compatibility/build semantics, production migration execution,
+Azure DocumentDB (with MongoDB compatibility) compatibility/build semantics, production migration execution,
 or whether an agent follows the skills. A mocked duplicate-data rejection is
 not evidence of a database rejecting duplicates. Live service tests and agent
 quality evaluations remain separate, explicitly authorized work.
