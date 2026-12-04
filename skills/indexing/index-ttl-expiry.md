@@ -89,4 +89,4 @@ Guidelines:
 
 ## References
 
-- [MongoDB TTL indexes](https://www.mongodb.com/docs/manual/core/index-ttl/)
+- [TTL indexes](https://learn.microsoft.com/azure/documentdb/indexing#ttl-indexes)

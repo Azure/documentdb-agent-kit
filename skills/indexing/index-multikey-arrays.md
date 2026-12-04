@@ -71,5 +71,5 @@ db.products.find({ tags: "wireless" }).explain("executionStats");
 
 ## References
 
-- [MongoDB multikey indexes](https://www.mongodb.com/docs/manual/core/index-multikey/)
-- [`$elemMatch`](https://www.mongodb.com/docs/manual/reference/operator/query/elemMatch/)
+- [Multikey index support](https://learn.microsoft.com/azure/documentdb/compatibility-query-language#index-types)
+- [`$elemMatch`](https://learn.microsoft.com/documentdb/query/operators/array-query/$elemmatch)

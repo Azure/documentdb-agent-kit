@@ -78,5 +78,4 @@ Always gate `tlsAllowInvalidCertificates` on an explicit environment flag (see `
 
 ## References
 
-- [DocumentDB docs site](https://documentdb.io/docs)
-- [MongoDB connection options](https://www.mongodb.com/docs/manual/reference/connection-string/)
+- [Connect to local DocumentDB with `mongosh`](https://documentdb.io/docs/getting-started/mongo-shell-quickstart/)

@@ -41,5 +41,4 @@ await sessions.updateOne(
 
 ## References
 
-- [BSON document size limit](https://www.mongodb.com/docs/manual/reference/limits/#mongodb-limit-BSON-Document-Size)
 - [Azure DocumentDB (with MongoDB compatibility) limits](https://learn.microsoft.com/azure/documentdb/limitations)
