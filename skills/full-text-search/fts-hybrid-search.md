@@ -4,100 +4,117 @@
 
 ## Why it matters
 
-Keyword search (BM25 via `$search` + `createSearchIndexes`) and vector search (`cosmosSearch` DiskANN) each fail in predictable ways:
-
-- **Keyword search** misses paraphrases and synonyms — `"water-resistant jacket"` won't rank `"waterproof coat"` highly.
-- **Vector search** misses exact identifiers and rare terms — embeddings don't preserve `"SKU-4821-A"` well.
-
-**Hybrid search** runs both and fuses the result lists, typically giving higher recall *and* precision than either alone. Azure DocumentDB supports both index types on the same collection, so you can execute both queries in one round trip and combine them in the application — today with Reciprocal Rank Fusion (RRF), since `$search` `compound` is not yet available (see `fts-multifield-index`).
+Keyword retrieval can miss paraphrases; vector retrieval can miss exact identifiers.
+Reciprocal Rank Fusion (RRF) combines **ranks**, not incomparable BM25 and vector
+scores. Both index types can live on the same collection without a separate Azure
+AI Search service. Evaluate quality on your workload rather than assuming fusion
+always improves recall or precision.
 
 ## Incorrect
 
-Shipping keyword-only search when users paste semantic queries (`"waterproof hiking jacket for cold weather"`) — misses products that don't share those exact tokens.
-
-Or shipping vector-only search for a catalog where users type SKUs (`"SKU-4821-A"`) — embeddings don't preserve exact identifiers well.
+Adding raw BM25 and vector scores, claiming `compound` is unavailable, or using
+`$rankFusion` (not currently supported) as the fusion stage. `compound` can combine
+conditions in the keyword arm; it is not itself keyword/vector rank fusion.
 
 ## Correct
 
-1. Index both on the collection:
+### Prerequisites and example scope
+
+Follow [preview setup and authorization](SKILL.md#preview-setup-and-execution-boundary).
+Authoring this pipeline is not permission to enable a cluster, create/drop indexes,
+generate embeddings, or execute verification reads. Confirm the exact target and
+explicit authorization before any such operation; otherwise continue offline.
+
+These examples assume an existing `products` collection with:
+
+- A search index named `idx_description_fts`, statically mapping `description` as
+  `string`, reporting both `READY` and `queryable: true` through
+  [`$listSearchIndexes`](fts-create-search-index.md).
+- A suitable `cosmosSearch` vector index on `embedding`; see
+  [vector index guidance](../vector-search/SKILL.md). Choose its kind and dimensions
+  for the target and embedding model rather than copying an arbitrary setup.
+- A caller-supplied numeric query vector from the same embedding model/dimensions
+  as the stored vectors. Embedding generation and database execution are **not**
+  implemented by this example.
+
+### Server-side RRF pipeline shape (JavaScript, no database call)
+
+This complete function only **constructs** a pipeline. It does not connect, embed,
+create indexes, or run an aggregation. `queryVector` and `userQuery` are explicit
+caller inputs. Use positive bounded candidate depths appropriate to the workload;
+this example fixes both depths at 50 and the final depth at 10.
 
 ```javascript
-// BM25 on the searchable text (createSearchIndexes, not createIndexes)
-db.runCommand({
-  createSearchIndexes: "products",
-  indexes: [
-    {
-      name: "idx_description_fts",
-      definition: {
-        mappings: {
-          dynamic: false,
-          fields: { description: { type: "string" } }
-        }
-      }
-    }
-  ]
-});
-
-// Vector on the embedding (cosmosSearch, unchanged)
-db.products.createIndex(
-  { embedding: "cosmosSearch" },
-  {
-    name: "desc_diskann",
-    cosmosSearchOptions: {
-      kind: "vector-diskann",
-      dimensions: 1536,
-      similarity: "COS"
-    }
-  }
-);
-```
-
-2. Run both queries and fuse with RRF (simple, effective):
-
-```javascript
-// Keyword arm — note: index + $limit stage, no `count` field
-const kwHits = await db.products.aggregate([
-  { $search: {
-      index: "idx_description_fts",
-      text: { query: userQuery, path: "description" }
-  }},
-  { $limit: 50 },
-  { $project: { _id: 1, kw: { $meta: "searchScore" } } }
-]).toArray();
-
-// Vector arm
-const qv = await embed(userQuery);
-const vecHits = await db.products.aggregate([
-  { $search: { cosmosSearch: { path: "embedding", vector: qv, k: 50 } } },
-  { $project: { _id: 1, vec: { $meta: "searchScore" } } }
-]).toArray();
-
-// Reciprocal Rank Fusion (k=60 is a common default)
-function rrf(lists, k = 60) {
-  const scores = new Map();
-  for (const list of lists) {
-    list.forEach((doc, rank) => {
-      const cur = scores.get(doc._id.toString()) ?? 0;
-      scores.set(doc._id.toString(), cur + 1 / (k + rank + 1));
-    });
-  }
-  return [...scores.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
-    .map(([id, score]) => ({ _id: id, score }));
+function buildHybridPipeline(userQuery, queryVector) {
+  const rrfK = 60;
+  const vectorDepth = 50;
+  const keywordDepth = 50;
+  const topN = 10;
+  return [
+    // Vector arm: input is already ranked by vector similarity.
+    { $search: { cosmosSearch: { path: "embedding", vector: queryVector, k: vectorDepth } } },
+    { $project: { _id: 1, title: 1 } },
+    { $group: { _id: null, hits: { $push: "$$ROOT" } } },
+    { $unwind: { path: "$hits", includeArrayIndex: "rank" } },
+    { $project: {
+        _id: "$hits._id",
+        title: "$hits.title",
+        rrf: { $divide: [1, { $add: ["$rank", rrfK, 1] }] }
+    } },
+    // Keyword arm: $search is first in this subpipeline too.
+    { $unionWith: {
+        coll: "products",
+        pipeline: [
+          { $search: {
+              index: "idx_description_fts",
+              text: { query: userQuery, path: "description" }
+          } },
+          { $limit: keywordDepth },
+          { $project: { _id: 1, title: 1 } },
+          { $group: { _id: null, hits: { $push: "$$ROOT" } } },
+          { $unwind: { path: "$hits", includeArrayIndex: "rank" } },
+          { $project: {
+              _id: "$hits._id",
+              title: "$hits.title",
+              rrf: { $divide: [1, { $add: ["$rank", rrfK, 1] }] }
+          } }
+        ]
+    } },
+    { $group: { _id: "$_id", title: { $first: "$title" }, score: { $sum: "$rrf" } } },
+    { $sort: { score: -1 } },
+    { $limit: topN }
+  ];
 }
-
-const fused = rrf([kwHits, vecHits]);
 ```
 
-Tips:
+For separately authorized execution, a **Node driver** `Db` uses
+`db.collection("products").aggregate(pipeline)`, whereas **mongosh** uses
+`db.products.aggregate(pipeline)`. Supply the builder's returned pipeline to the
+chosen interface; these are interface descriptions, not connection/setup scripts.
+A single aggregation avoids application-side fusion, but does not guarantee one
+network round trip: embedding requests and cursor `getMore` traffic are separate.
 
-- Keep individual list size (`$limit` / `k`) modest (20–100). RRF doesn't need deep lists to improve quality.
-- If one signal is clearly more reliable for a workload, weight it: `score += w / (k + rank)`.
-- Cache embeddings for popular queries to reduce per-request latency.
-- When the `$search` `compound` operator ships, you'll be able to express the keyword arm as a single multi-field `should` clause instead of fanning out per field — see `fts-multifield-index`.
+The projections before `$push` avoid collecting entire documents/embeddings.
+Candidate depths bound the number of collected hits, not their byte size or total
+query resource use. If adding eligibility filters, apply them before each arm's
+candidate cutoff; do not filter only after the final result limit.
+
+### Rank arithmetic and tuning
+
+`includeArrayIndex` is zero-based, so each contribution is
+`1 / (rrfK + rank + 1)`. With a weight `w`, use `w / (rrfK + rank + 1)`;
+retain the `+1`. Sum contributions by `_id`, then sort descending and limit.
+For already-ranked application-side lists, the same arithmetic is an alternative;
+see the public client-side example below rather than assuming raw scores match.
+
+- Smaller `rrfK` makes the relative penalty for lower ranks stronger. Tune it and
+  any weights using workload evidence, not a universal quality claim.
+- Tied scores have no specified order here. Do not claim identical ordering to a
+  client implementation, especially one serializing `_id` values to strings.
 
 ## References
 
-- [Vector search in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/vector-search)
-- [Azure DocumentDB overview](https://learn.microsoft.com/azure/documentdb/overview)
+- [Hybrid search and server-side RRF](https://learn.microsoft.com/azure/documentdb/full-text-search-hybrid#server-side-rrf-with-unionwith)
+- [Client-side RRF alternative](https://learn.microsoft.com/azure/documentdb/full-text-search-hybrid#step-3-reciprocal-rank-fusion-rrf)
+- [Structured keyword conditions](https://learn.microsoft.com/azure/documentdb/full-text-search-structured)
+- [Current preview limitations](https://learn.microsoft.com/azure/documentdb/limitations#full-text-search-limitations-preview)
