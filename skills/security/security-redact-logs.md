@@ -17,7 +17,7 @@ Masking URI and token patterns in `str(err)` still leaves arbitrary personal dat
 
 ## Correct
 
-Choose the event at the call site: `db.connect.failed` or `db.write.failed`. These are application-defined constants, not values copied from the exception or request. Operators can count failures by operation without collecting their contents.
+Choose the event at the call site, for example `db.connect.failed` or `db.write.failed`. These are application-defined constants, not values copied from the exception or request. Operators can count failures by operation without collecting their contents.
 
 ```python
 import logging
@@ -41,6 +41,41 @@ def save_document(collection, document):
         return {"error": "internal server error"}, 500
     return {"status": "created"}, 201
 ```
+
+### Node.js
+
+For Node.js applications using Azure DocumentDB (with MongoDB compatibility), catch both client construction and asynchronous connection errors inside the startup boundary. A failed startup returns `null` and sets a nonzero exit code: the caller must **not start the HTTP listener or any workers**. After successful startup, the application owns the client until shutdown; do not close it per request.
+
+```javascript
+async function connectForStartup(createClient) {
+  let client;
+  try {
+    client = createClient(); // e.g. () => new MongoClient(configuredUri)
+    await client.connect();
+    return client;
+  } catch {
+    console.error("db.connect.failed");
+    process.exitCode = 1;
+    if (client) {
+      try { await client.close(); }
+      catch { console.error("db.close.failed"); }
+    }
+    return null;
+  }
+}
+
+async function saveDocument(collection, document) {
+  try {
+    await collection.insertOne(document);
+    return { status: 201, body: { status: "created" } };
+  } catch {
+    console.error("db.write.failed");
+    return { status: 500, body: { error: "internal server error" } };
+  }
+}
+```
+
+The returned `status` and `body` are what the HTTP adapter should send. Do not pass an error or the rejected document as an extra logger argument or to error middleware that logs it automatically.
 
 The write handler assumes the caller has already authorized and validated the write. Keep automatic exception capture and request enrichment off this logging path. In the generated app, trigger both failures with synthetic data and inspect the **formatted output at each configured sink**, not just the call to `logger.error`. The HTTP error body should contain no debugging details either.
 
