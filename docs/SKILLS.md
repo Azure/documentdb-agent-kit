@@ -41,6 +41,7 @@ Single-purpose skills the agent loads when its trigger description matches.
 | [`natural-language-querying/`](../skills/natural-language-querying/) | "How do I query…", filter/aggregate/group requests, SQL → MQL translation |
 | [`query-optimizer/`](../skills/query-optimizer/) | "Why is this query slow?", index review, `explain()`-driven tuning (indexing deep-dive lives in its `references/`) |
 | [`connection/`](../skills/connection/) | Connection pool / timeout / retry tuning; serverless vs OLTP vs OLAP patterns |
+| [`sample-scaffold/`](../skills/sample-scaffold/) | Sample configuration/README contract: required keys, known consumers, explicit seed, observed verification, and ownership-scoped cleanup |
 
 ## Diagnostic toolbox (scripts + router)
 

@@ -79,6 +79,11 @@ Rules:
 - Keep `.env` out of source control (`.gitignore`); commit `.env.example`.
 - Reflect the same pattern in Node (`process.env.DOCUMENTDB_URI`) and C# (`Environment.GetEnvironmentVariable`).
 
+For a sample-wide key/consumer inventory, explicit `.env` loading, missing/blank
+validation before client construction, and a README checklist, use
+[Sample configuration and README](../sample-scaffold/sample-config-and-readme.md).
+Preserve existing sample key names; its minimal names are not a global standard.
+
 ## References
 
 - [Twelve-Factor App — Config](https://12factor.net/config)
