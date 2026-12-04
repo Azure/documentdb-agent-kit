@@ -117,6 +117,5 @@ bounded child processes. They check cleanup and exit status, not database behavi
 
 ## References
 
-- [MongoDB Node driver — create/reuse a client and awaited cleanup](https://www.mongodb.com/docs/drivers/node/current/connect/mongoclient/)
 - [Mongoose — Connection.openUri](https://mongoosejs.com/docs/api/connection.html#Connection.prototype.openUri()) and [Connection.close](https://mongoosejs.com/docs/api/connection.html#Connection.prototype.close())
 - [Mongoose — disconnect closes all connections](https://mongoosejs.com/docs/api/mongoose.html#Mongoose.prototype.disconnect())

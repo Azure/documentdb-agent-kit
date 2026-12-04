@@ -120,4 +120,3 @@ after successful initialization.
 - [Mongoose — unique is not a validator](https://mongoosejs.com/docs/validation.html#the-unique-option-is-not-a-validator)
 - [Mongoose — Model.init](https://mongoosejs.com/docs/api/model.html#Model.init()) and [Model.createIndexes](https://mongoosejs.com/docs/api/model.html#Model.createIndexes())
 - [Mongoose — autoIndex](https://mongoosejs.com/docs/guide.html#autoIndex) and [syncIndexes caveats](https://mongoosejs.com/docs/api/model.html#Model.syncIndexes())
-- [MongoDB Node driver — indexes](https://www.mongodb.com/docs/drivers/node/current/indexes/)
