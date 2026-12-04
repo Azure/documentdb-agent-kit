@@ -52,4 +52,4 @@ URI parsing ambiguity; it does not conceal secrets from process memory or logs.
 ## References
 
 - [DocumentDB Local: TLS modes and connection examples](https://documentdb.io/docs/documentdb-local/)
-- [MongoDB connection options](https://www.mongodb.com/docs/manual/reference/connection-string/)
+- [Connect to local DocumentDB with `mongosh`](https://documentdb.io/docs/getting-started/mongo-shell-quickstart/)
