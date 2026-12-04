@@ -70,8 +70,8 @@ Choose the intended endpoint and authentication mode before configuring a client
 (see [endpoint behavior](https://learn.microsoft.com/azure/documentdb/how-to-cluster-replica#use-connection-strings)):
 
 - Select the returned entry by its exact `name`, not its array position. `Self`
-  targets the individual cluster; `GlobalReadWrite` follows the writable cluster
-  after replica promotion. Both endpoint forms are valid, including `.global.`.
+  targets the individual cluster; `GlobalReadWrite` points to the primary endpoint,
+  which accepts both reads and writes. Both endpoint forms are valid, including `.global.`.
   This does not promise uninterrupted connections during failover.
 - Require exactly one matching entry for the intended endpoint/authentication
   mode. If it is missing or duplicated, stop and ask; do not fall back to the

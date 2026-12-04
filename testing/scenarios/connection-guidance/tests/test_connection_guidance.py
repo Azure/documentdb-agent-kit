@@ -15,7 +15,7 @@ DEPLOYMENT = "skills/azure-deployment/SKILL.md"
 REQUIRED = (
     "Select the returned entry by its exact `name`, not its array position.",
     "`Self` targets the individual cluster",
-    "`GlobalReadWrite` follows the writable cluster after replica promotion",
+    "`GlobalReadWrite` points to the primary endpoint, which accepts both reads and writes",
     "Both endpoint forms are valid, including `.global.`",
     "does not promise uninterrupted connections during failover",
     "Require exactly one matching entry for the intended endpoint/authentication mode",
