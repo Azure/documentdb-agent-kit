@@ -219,4 +219,4 @@ Compare `explain("executionStats")` and repeated timings on the target workload.
 ## References
 
 - [Core indexing principles](../query-optimizer/references/core-indexing-principles.md)
-- [MongoDB compound indexes](https://www.mongodb.com/docs/manual/core/index-compound/)
+- [Compound indexes](https://learn.microsoft.com/azure/documentdb/indexing#compound-indexes)

@@ -59,5 +59,5 @@ Budget guidelines:
 
 ## References
 
-- [`$indexStats`](https://www.mongodb.com/docs/manual/reference/operator/aggregation/indexStats/)
+- [`$indexStats`](https://learn.microsoft.com/documentdb/query/operators/aggregation/$indexstats)
 - `query-optimizer/references/core-indexing-principles.md` — indexing anti-patterns
