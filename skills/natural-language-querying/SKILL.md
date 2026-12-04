@@ -258,7 +258,7 @@ However, be aware of the following:
 - Transactions — Azure DocumentDB supports multi-document transactions
 
 For the authoritative list of supported features, refer to:
-https://learn.microsoft.com/azure/documentdb/compatibility
+https://learn.microsoft.com/azure/documentdb/compatibility-query-language
 
 ## Best Practices
 
