@@ -108,12 +108,9 @@ the example closes only the connection it creates when startup fails.
 
 ## Verification
 
-[Offline lifecycle contracts](../../testing/lifecycle/README.md) execute the
-exact marked bootstrap with deferred mock connection/build/cleanup promises.
-They prove ordering and failure propagation, **not** Azure DocumentDB (with MongoDB compatibility) unique
-enforcement, service-specific build semantics, or agent efficacy. Live enforcement
-verification requires a separately authorized test against the intended database
-after successful initialization.
+Check that dependent writes stay disabled if the index build fails. To verify
+uniqueness on a live database, confirm the target, obtain separate authorization,
+and wait for the required index build to succeed before testing enforcement.
 
 ## References
 

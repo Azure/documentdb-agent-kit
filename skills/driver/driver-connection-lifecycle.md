@@ -111,9 +111,8 @@ after stopping new requests and draining in-flight work, not in handler `finally
 
 ## Verification
 
-The [offline lifecycle contracts](../../testing/lifecycle/README.md) execute these
-exact marked snippets with mocks, including real referenced timer handles in
-bounded child processes. They check cleanup and exit status, not database behavior.
+Verify that the one-off script exits after closing its connection. If the operation
+or cleanup fails, the script must exit with a nonzero status.
 
 ## References
 
