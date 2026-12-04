@@ -1,6 +1,6 @@
 ---
 name: documentdb-driver
-description: MongoDB driver and SDK best practices for Azure DocumentDB (with MongoDB compatibility) — singleton `MongoClient`, connection reuse, connection-pool fundamentals, and API input validation before queries or writes. Use when writing a database-backed API, validating request parameters or seed inputs, reviewing driver initialization, or diagnosing connection-related bugs. For full connection-pool tuning (serverless vs OLTP vs OLAP, timeouts, retries), see the `documentdb-connection` skill.
+description: MongoDB driver and SDK best practices for Azure DocumentDB (with MongoDB compatibility) — singleton MongoClient, connection reuse, connection-pool fundamentals. Use when writing code that instantiates a MongoDB client, reviewing driver initialization, or diagnosing connection-related bugs. For full connection-pool tuning (serverless vs OLTP vs OLAP, timeouts, retries), see the documentdb-connection skill.
 license: MIT
 ---
 
