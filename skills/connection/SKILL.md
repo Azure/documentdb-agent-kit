@@ -45,13 +45,12 @@ exceeding `maxIdleTimeMS`.
 > **Python async note:** For new async Python code, use PyMongo's native
 > `AsyncMongoClient` (`from pymongo import AsyncMongoClient`). The async API
 > was introduced as a beta in PyMongo 4.9 and became stable in
-> [PyMongo 4.13](https://pymongo.readthedocs.io/en/stable/changelog.html#changes-in-version-4-13-0-2025-05-14).
+> PyMongo 4.13.
 > Choose a supported PyMongo release, 4.13 or later, for the stable async API
 > and check its Python runtime requirements. This describes upstream API
-> maturity, not an Azure DocumentDB-tested driver-version matrix.
-> [Motor was deprecated on May 14, 2026](https://motor.readthedocs.io/en/stable/),
-> with critical bug fixes available until May 14, 2027. Migrate existing Motor
-> applications using the [PyMongo Async migration guide](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/).
+> maturity, not a tested driver-version matrix for Azure DocumentDB (with MongoDB compatibility).
+> Motor was deprecated on May 14, 2026, with critical bug fixes available until May 14, 2027.
+> Migrate existing Motor applications to PyMongo's native `AsyncMongoClient`.
 
 **Monitoring Connections:** Each MongoClient establishes 2 monitoring
 connections per replica set member. Formula:
@@ -88,7 +87,10 @@ information, ask targeted questions. Ask **only one question at a time**.
 
 **General best practices:**
 - Create client once only and reuse across application
-- Don't manually close connections unless shutting down
+- For servers and warm serverless invocations, reuse the shared client; close it
+  only during owner-managed shutdown, not after each request. One-off seed/import
+  scripts must await cleanup of their owned connection in `finally` on success
+  and failure — see [driver-connection-lifecycle](../driver/driver-connection-lifecycle.md).
 - Max pool size must exceed expected concurrency
 - Use timeouts to keep only the required connections ready
 - Use default max pool size (100) unless you have specific needs
@@ -176,6 +178,10 @@ app.get('/api/data', async (req, res) => {
 ```
 
 ## Troubleshooting Connection Issues
+
+A connected client does not mean required indexes are ready. Before accepting
+dependent writes or queries, follow
+[index-required-readiness](../indexing/index-required-readiness.md).
 
 ### Pool Exhaustion
 
