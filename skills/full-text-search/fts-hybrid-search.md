@@ -111,10 +111,6 @@ see the public client-side example below rather than assuming raw scores match.
   any weights using workload evidence, not a universal quality claim.
 - Tied scores have no specified order here. Do not claim identical ordering to a
   client implementation, especially one serializing `_id` values to strings.
-- This is a documentation pipeline shape, not a production retrieval helper with
-  input validation, timeouts, authentication, retries, or cleanup. Offline tests
-  check syntax, structure and rank arithmetic only, not service execution or
-  relevance quality.
 
 ## References
 
