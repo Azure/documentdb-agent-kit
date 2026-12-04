@@ -1,6 +1,6 @@
 ---
 name: documentdb-local-deployment
-description: Best practices for local DocumentDB development — choosing the Gateway image, Compose, explicit setup intent, readiness, local TLS and credentials, opt-in sample data (INIT_DATA / INIT_DATA_PATH), volume lifecycle, and target-specific compatibility with Azure DocumentDB. Use when planning a local environment, authoring samples or integration tests, or diagnosing local connections; offline authoring does not require a running container.
+description: Best practices for local DocumentDB development — choosing the Gateway image, Compose, explicit setup intent, readiness, local TLS and credentials, opt-in sample data (INIT_DATA / INIT_DATA_PATH), volume lifecycle, and target-specific compatibility with Azure DocumentDB (with MongoDB compatibility). Use when planning a local environment, authoring samples or integration tests, or diagnosing local connections; offline authoring does not require a running container.
 license: MIT
 ---
 

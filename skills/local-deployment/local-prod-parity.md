@@ -5,7 +5,7 @@
 ## Why it matters
 
 Local DocumentDB Gateway testing is useful, but MongoDB wire-protocol compatibility
-is not complete feature or operational parity with managed Azure DocumentDB.
+is not complete feature or operational parity with managed Azure DocumentDB (with MongoDB compatibility).
 Changing only the URI and a TLS flag is not a universal migration procedure.
 Authentication, supported operations, feature enablement, service configuration,
 and workload behavior must be checked for the intended target and version.
@@ -45,5 +45,5 @@ for index guidance rather than using an open port as index readiness.
 ## References
 
 - [DocumentDB Local](https://documentdb.io/docs/documentdb-local/)
-- [Azure DocumentDB documentation](https://learn.microsoft.com/en-us/azure/documentdb/)
+- [Azure DocumentDB (with MongoDB compatibility) documentation](https://learn.microsoft.com/en-us/azure/documentdb/)
 - [Twelve-Factor App — Dev/prod parity](https://12factor.net/dev-prod-parity)
