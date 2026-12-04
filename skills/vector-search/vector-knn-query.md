@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-In Azure DocumentDB, kNN searches use the `$search` aggregation stage with the `cosmosSearch` operator. The query vector must match the index's dimensions and use embeddings compatible with its similarity metric. Tune `lSearch` and `k` for the recall/latency tradeoff, and use the optional `filter` field (inside `cosmosSearch`) to apply predicates during vector search rather than discarding top-k results in a later `$match` stage. Prefilter fields need standard indexes in addition to the vector index.
+In Azure DocumentDB (with MongoDB compatibility), kNN searches use the `$search` aggregation stage with the `cosmosSearch` operator. The query vector must match the index's dimensions and use embeddings compatible with its similarity metric. Tune `lSearch` and `k` for the recall/latency tradeoff, and use the optional `filter` field (inside `cosmosSearch`) to apply predicates during vector search rather than discarding top-k results in a later `$match` stage. Prefilter fields need standard indexes in addition to the vector index.
 
 ## Incorrect
 
@@ -29,7 +29,7 @@ db.products.aggregate([
 
 Prerequisites for this Node.js example (run the snippets in an async function or an ES module):
 
-- `db` is a connected MongoDB Node.js driver `Db` for your Azure DocumentDB database; use `db.collection("products")`, not the mongosh-only `db.products` shorthand.
+- `db` is a connected MongoDB Node.js driver `Db` for your Azure DocumentDB (with MongoDB compatibility) database; use `db.collection("products")`, not the mongosh-only `db.products` shorthand.
 - `products.embedding` already has a vector index. This example keeps the DiskANN `lSearch` option; see [vector-create-diskann-index](vector-create-diskann-index.md) for vector-index setup.
 - `userQuery` is the application's input text. `embed(text)` is your application's async embedding function, returning the vector array (not the provider's response envelope). Use the same embedding model and output-dimension configuration as the stored vectors, with preprocessing compatible with the index's similarity metric.
 - `expectedDimensions` is a positive integer from your application's verified vector-index configuration (`cosmosSearchOptions.dimensions`), also matching the embedding model's configured output. Do not derive it from the incoming vector's length.
