@@ -121,6 +121,5 @@ Keep per-collection index count in the 5–15 range (see [index-count-budget](in
 
 ## References
 
-- [`$indexStats`](https://www.mongodb.com/docs/manual/reference/operator/aggregation/indexStats/)
-- [`hideIndex` / `unhideIndex`](https://www.mongodb.com/docs/manual/core/index-hidden/)
-- [`dropIndex` / `dropIndexes`](https://www.mongodb.com/docs/manual/reference/method/db.collection.dropIndex/)
+- [`$indexStats`](https://learn.microsoft.com/documentdb/query/operators/aggregation/$indexstats)
+- [Open-source DocumentDB `dropIndexes` command](https://documentdb.io/docs/reference/commands/indexing/dropIndexes/)

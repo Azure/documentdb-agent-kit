@@ -56,5 +56,5 @@ Rules of thumb:
 
 ## References
 
-- [MongoDB wildcard indexes](https://www.mongodb.com/docs/manual/core/index-wildcard/)
+- [Wildcard indexes](https://learn.microsoft.com/azure/documentdb/how-to-create-wildcard-indexes)
 - `data-modeling/` — attribute pattern discussion

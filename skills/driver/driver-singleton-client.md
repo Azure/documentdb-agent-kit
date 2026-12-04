@@ -37,4 +37,4 @@ Serverless (Azure Functions, Lambda): cache the client on the global/module scop
 
 ## References
 
-- [MongoDB Node driver — connection management](https://www.mongodb.com/docs/drivers/node/current/fundamentals/connection/)
+- [Reuse client instances in Azure Functions](https://learn.microsoft.com/azure/azure-functions/manage-connections#reuse-client-instances)

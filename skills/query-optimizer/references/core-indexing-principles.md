@@ -201,8 +201,7 @@ db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 });
 
 ## References
 
-- MongoDB documentation: [Indexes](https://www.mongodb.com/docs/manual/indexes/),
-  [ESR rule](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/),
-  [`explain` results](https://www.mongodb.com/docs/manual/reference/explain-results/)
+- [Index types](https://learn.microsoft.com/azure/documentdb/indexing#index-types),
+  [reading `explain()` results](https://learn.microsoft.com/azure/documentdb/how-to-read-explain-output)
 - Azure DocumentDB: [Overview](https://learn.microsoft.com/azure/documentdb/),
   [MQL compatibility](https://learn.microsoft.com/azure/documentdb/compatibility-query-language)

@@ -87,5 +87,5 @@ db.stores.find({
 
 ## References
 
-- [MongoDB `2dsphere` indexes](https://www.mongodb.com/docs/manual/core/2dsphere/)
+- [`2dsphere` indexes and limitations](https://learn.microsoft.com/azure/documentdb/indexing#2dsphere-indexes)
 - [GeoJSON spec](https://geojson.org/) — always `[longitude, latitude]`

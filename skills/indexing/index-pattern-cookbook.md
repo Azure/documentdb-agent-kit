@@ -259,4 +259,4 @@ See `query-optimizer/references/core-indexing-principles.md` for the full diagno
 ## References
 
 - `query-optimizer/references/core-indexing-principles.md`
-- [MongoDB compound indexes](https://www.mongodb.com/docs/manual/core/index-compound/)
+- [Compound indexes](https://learn.microsoft.com/azure/documentdb/indexing#compound-indexes)
