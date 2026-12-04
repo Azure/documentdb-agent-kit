@@ -180,7 +180,7 @@ Start with selective **filter predicates**, including a range bound used for key
 pagination. Keep the requested sort and tie-breaker in the query. A field that
 only orders results is not, by itself, a reason to append it to the index.
 
-[Azure DocumentDB service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+[Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 describe in-memory sorting without index pushdown. The more specific
 [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
 documents pushdown for eligible ordered indexes and query shapes. Do not apply

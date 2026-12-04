@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-These are candidates for **managed Azure DocumentDB**, not instructions to create every index shown. The ordinary query examples below are **filter-index candidates**, not ordered-index designs. With a traditional index, sorting remains in memory. An ordered index can supply eligible ordering; see the [worked example](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules). Fields that occur only in `.sort()` do not make a filter more selective.
+These are candidates for **managed Azure DocumentDB (with MongoDB compatibility)**, not instructions to create every index shown. The ordinary query examples below are **filter-index candidates**, not ordered-index designs. With a traditional index, sorting remains in memory. An ordered index can supply eligible ordering; see the [worked example](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules). Fields that occur only in `.sort()` do not make a filter more selective.
 
 ## Pattern → index cookbook
 

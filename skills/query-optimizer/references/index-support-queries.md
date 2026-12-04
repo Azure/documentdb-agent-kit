@@ -5,7 +5,7 @@
 ## Why it matters
 
 An index can narrow the rows that need sorting without supplying the order.
-On managed Azure DocumentDB, design for selective predicates first; a sort key
+On managed Azure DocumentDB (with MongoDB compatibility), design for selective predicates first; a sort key
 alone doesn't establish that an index will avoid an in-memory sort.
 
 ## Incorrect
@@ -41,6 +41,6 @@ of index-backed ordering.
 
 ## References
 
-- [Indexing in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/indexing)
+- [Indexing in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/indexing)
 - [General indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 - [Ordered-index sort pushdown rules](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)

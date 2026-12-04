@@ -51,5 +51,5 @@ budget, not a universal scan ratio or a required stage name.
 
 ## References
 
-- [Azure DocumentDB indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+- [Azure DocumentDB (with MongoDB compatibility) indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 - [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)

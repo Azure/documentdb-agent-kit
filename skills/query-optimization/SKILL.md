@@ -1,6 +1,6 @@
 ---
 name: documentdb-query-optimization
-description: Query and aggregation-pipeline optimization rules for Azure DocumentDB — using `explain("executionStats")` to distinguish index use for filtering from sorting. Use when reviewing a specific query, diagnosing a slow query, or validating that an index is actually being used. For full index-design workflow, see the `documentdb-query-optimizer` skill.
+description: Query and aggregation-pipeline optimization rules for Azure DocumentDB (with MongoDB compatibility) — using `explain("executionStats")` to distinguish index use for filtering from sorting. Use when reviewing a specific query, diagnosing a slow query, or validating that an index is actually being used. For full index-design workflow, see the `documentdb-query-optimizer` skill.
 license: MIT
 ---
 

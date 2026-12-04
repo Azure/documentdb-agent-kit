@@ -1,10 +1,10 @@
-# Compound indexes for managed Azure DocumentDB
+# Compound indexes for managed Azure DocumentDB (with MongoDB compatibility)
 
 **Category:** Indexing · **Priority:** CRITICAL
 
 ## Start with the filter, not the sort specification
 
-Start by identifying the **actual index** on the managed Azure DocumentDB cluster. The [general limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations) describe in-memory sorting; the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules) documents when an ordered index can do some or all of that work. Neither “ESR always removes the sort” nor “Azure never supports index-backed sorting” is a safe answer.
+Start by identifying the **actual index** on the managed Azure DocumentDB (with MongoDB compatibility) cluster. The [general limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations) describe in-memory sorting; the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules) documents when an ordered index can do some or all of that work. Neither “ESR always removes the sort” nor “Azure never supports index-backed sorting” is a safe answer.
 
 1. Inspect `db.orders.getIndexes()`. Look for `storageEngine.enableOrderedIndexes: true` on the index in question. Newer clusters enable ordered indexes by default, but a cluster default is not evidence about an existing index.
 2. **Traditional (non-ordered) index:** design for selective filters or a required constraint. Filtering can reduce the input to an in-memory sort, but the index does not supply the output order.

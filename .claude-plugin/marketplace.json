@@ -8,7 +8,7 @@
     {
       "name": "documentdb",
       "source": "./",
-      "description": "Official Claude plugin for Azure DocumentDB (MongoDB-compatible) \u2014 MCP server + skills."
+      "description": "Official Claude plugin for Azure DocumentDB (with MongoDB compatibility) \u2014 MCP server + skills."
     }
   ],
   "metadata": {

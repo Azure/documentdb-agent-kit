@@ -3,7 +3,7 @@
 > Reference doc for the `documentdb-query-optimizer` skill. Load this before
 > diagnosing slow queries or recommending new indexes.
 >
-> Source: [Indexing in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/indexing).
+> Source: [Indexing in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/indexing).
 
 ## Why Indexes Matter
 
@@ -21,7 +21,7 @@ unused indexes (check with `$indexStats` aggregation stage or MCP `get_statistic
 
 ## Supported Index Types
 
-Common index types and uses on managed Azure DocumentDB:
+Common index types and uses on managed Azure DocumentDB (with MongoDB compatibility):
 
 | Type | When to use |
 |---|---|
@@ -39,7 +39,7 @@ Every collection automatically has an `_id` index.
 
 ## Index filter predicates first; evaluate ordering separately
 
-[Azure DocumentDB service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
+[Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 describe in-memory sorting without index pushdown. The managed service also has
 [ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes),
 which support sort pushdown for particular index and query shapes. Inspect the
@@ -177,6 +177,6 @@ db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 });
 
 ## References
 
-- [Indexing in Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/indexing)
+- [Indexing in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/indexing)
 - [General indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
 - [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
