@@ -20,7 +20,7 @@ For this query, compare two **ordered** key patterns:
 - **ESR — prioritize sorting:** `{ tenantId: 1, createdAt: -1, total: 1 }`. Within one tenant, entries are ordered by date across different totals. That order can matter even though `createdAt` isn't a predicate. A trailing `total` may require examining more entries to find matches.
 - **ERS — prioritize a selective range:** `{ tenantId: 1, total: 1, createdAt: -1 }`. This groups qualifying totals together, but dates are ordered *within each total*, not across all qualifying totals. Compare the cost of a separate sort; if `createdAt` serves no other purpose, also compare the narrower `{ tenantId: 1, total: 1 }`.
 
-[MongoDB's ESR guideline](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-guideline/) is a way to choose candidates, not a promise of managed pushdown. One scalar equality fixes a prefix value; a range or multi-value `$in` does not. Learn requires a prefix match for `$in` or non-equality shapes. It does not show the three-key `createdAt`-only sort above: logical order within a tenant is not proof of managed suffix-only pushdown. Keep the requested sort and compare the exact plans.
+Use ESR and ERS to choose candidates to test, not to promise managed sort pushdown. One scalar equality fixes a prefix value; a range or multi-value `$in` does not. Learn requires a prefix match for `$in` or non-equality shapes. It does not show the three-key `createdAt`-only sort above: logical order within a tenant is not proof of managed suffix-only pushdown. Keep the requested sort and compare the exact plans.
 
 ### Ordered-index example: same keys, different eligibility
 
