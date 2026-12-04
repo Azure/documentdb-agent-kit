@@ -98,7 +98,6 @@ Register this error handler after the JSON parser and routes.
 - Invalid seed counts `0`/`-1`, malformed limits `"1.5"`/`"1junk"`, and arrays/objects must fail before any write callback.
 - Reject null/non-ISO/invalid-calendar timestamps; verify a valid timestamp round-trips exactly.
 - Test real HTTP parser failures and verify database state is unchanged, rather than considering any error response sufficient.
-- Record tests actually executed. These examples' offline contracts do not establish that an agent used the rule or that a generated application passes live Azure tests.
 
 ## References
 
