@@ -1,6 +1,6 @@
 # Updating the kit
 
-New skills, rule fixes, and MCP-server updates are released on `main`. Installs do **not** auto-update — each install path has its own refresh command. Run these when you want to pull in new features or fixes:
+Kit skills and rule fixes come from the selected kit revision. Installed skills do **not** auto-update; the MCP server has a separate source and cache policy described below. Each kit install path has its own refresh command. Run these when you want to pull in new features or fixes:
 
 | Install path | Update command |
 |---|---|
@@ -21,8 +21,8 @@ Per-agent update commands (will be uncommented once plugin install paths are pub
 
 > **Skills CLI note:** `npx skills update` exists but is unreliable for GitHub-sourced skills on the current `skills` CLI release. **Re-running `npx skills add Azure/documentdb-agent-kit` is the recommended refresh path** — it re-fetches the latest `main` and overlays the updated rule files. Add `--all` if you originally installed with `--all`.
 
-The plugin manifests launch the MCP server with `npx -y git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728`. The Git URL selects [Microsoft's upstream source](https://github.com/microsoft/documentdb-mcp/tree/99e93f4a9e12fed70c89fc72e6e253fdef36a728) at an exact commit instead of relying on an unqualified npm package name or a moving branch. It requires Node.js 20+ and Git. On a cold install, `npx` fetches source, installs dependencies and builds the server. Review the source and build dependencies before execution. Pinning the server source does not establish an immutable dependency set.
+The plugin manifests launch the MCP server with `npx -y git+https://github.com/microsoft/documentdb-mcp.git`. The Git URL selects [Microsoft's upstream repository](https://github.com/microsoft/documentdb-mcp) without a commit or tag. Its default branch is `main`. It requires Node.js 20+ and Git. On a cold install, `npx` fetches source, installs dependencies and builds the server. Review the source and build dependencies before allowing execution.
 
-To update the bundled MCP, review the new upstream commit, update the Git spec in the launch manifests and manual setup template together, and test startup with the revised version before release. Restarting Claude Code does not advance this pin. For the separate installer, `--mcp-ref <ref>` requests a source revision: verify that the checked-out `HEAD` matches your reviewed commit SHA before building or using it. See [installer options](requirements-and-flags.md).
+The server can change independently of the installed kit when the Git source is resolved again. `npx` may reuse cached content; restarting an agent does not guarantee a refresh. This is not a reproducible server installation. For the separate installer, `--mcp-ref <ref>` requests a source revision: verify that the checked-out `HEAD` matches your reviewed commit SHA before building or using it. See [installer options](requirements-and-flags.md).
 
 To see what's changed between releases, check [`CHANGELOG.md`](../../CHANGELOG.md).

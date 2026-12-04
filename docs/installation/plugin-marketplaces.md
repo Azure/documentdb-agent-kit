@@ -12,7 +12,7 @@ claude plugin install documentdb@azure-documentdb --scope local
 claude plugin list --json
 ```
 
-Before starting a new session, check that the entry is enabled for this project and has version **0.1.1 or later**. In the installed folder from `installPath`, inspect `mcp.json`: the launch argument for this release selects `git+https://github.com/microsoft/documentdb-mcp.git` at a full Git commit. **If your catalog still serves 0.1.0 with the bare registry name, do not launch that configuration.** Review the selected release and dependencies before allowing startup on a trusted machine. A cold MCP start fetches and builds the Microsoft server; the commit fixes its source, not every dependency.
+Before starting a new session, check that the entry is enabled for this project and has version **0.1.1 or later**. In the installed folder from `installPath`, inspect `mcp.json`: the launch argument for this release selects `git+https://github.com/microsoft/documentdb-mcp.git` without a commit or tag (the upstream default branch is `main`). **If your catalog still serves 0.1.0 with the bare registry name, do not launch that configuration.** Review the selected release and dependencies before allowing startup on a trusted machine. A cold MCP start fetches and builds the Microsoft server. A later resolution may fetch newer source; an agent restart alone does not guarantee a cache refresh.
 
 The skills can be used without database credentials. For live database work, configure `DOCUMENTDB_CONNECTION_PROFILES` in the environment seen by Claude Code before starting it; use an administrator-defined read-only profile and the normal TLS/network settings for your target. See [DocumentDB MCP connection profiles](https://github.com/microsoft/documentdb-mcp#connection-profiles). Never paste a connection URI into chat or put secrets in a tracked project file.
 
@@ -44,7 +44,7 @@ codex plugin list --marketplace azure-documentdb-agent-kit --json
 
 To test a release candidate, add its repository URL with `--ref <full-commit-sha>` instead. Starting with the 0.1.1 catalog, the plugin comes from the root of that same snapshot. Older catalogs can fetch `main` separately even when you selected another revision. Before starting a session, verify the installed version and `mcp.json` launcher, not just the plugin name or number of skills. The server requires Node.js 20+, Git, and a configured connection profile for live database work.
 
-Use `codex plugin marketplace upgrade azure-documentdb-agent-kit` to refresh a branch-based install. An explicit commit pin stays on that revision. To remove the plugin, run `codex plugin remove documentdb@azure-documentdb-agent-kit`; remove the catalog with `codex plugin marketplace remove azure-documentdb-agent-kit` if no longer needed.
+Use `codex plugin marketplace upgrade azure-documentdb-agent-kit` to refresh a branch-based install. An explicit **kit** commit pin keeps the plugin files on that revision; it does not pin the separately launched MCP server. To remove the plugin, run `codex plugin remove documentdb@azure-documentdb-agent-kit`; remove the catalog with `codex plugin marketplace remove azure-documentdb-agent-kit` if no longer needed.
 
 ## Other clients
 

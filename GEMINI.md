@@ -1,6 +1,6 @@
 # Azure DocumentDB Gemini Extension
 
-This extension provides tools for managing and optimizing Azure DocumentDB (with MongoDB compatibility) deployments using the [DocumentDB MCP server from Microsoft's upstream repository](https://github.com/microsoft/documentdb-mcp). Its manifest launches `npx -y git+https://github.com/microsoft/documentdb-mcp.git#99e93f4a9e12fed70c89fc72e6e253fdef36a728`; see [source, prerequisites, and update behavior](docs/installation/updating.md).
+This extension provides tools for managing and optimizing Azure DocumentDB (with MongoDB compatibility) deployments using the [DocumentDB MCP server from Microsoft's upstream repository](https://github.com/microsoft/documentdb-mcp). Its manifest launches `npx -y git+https://github.com/microsoft/documentdb-mcp.git`; see [source, prerequisites, and update behavior](docs/installation/updating.md).
 
 ## Configuration
 

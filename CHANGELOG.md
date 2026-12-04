@@ -2,7 +2,7 @@
 
 ## Claude Code and Codex plugin 0.1.1 (unreleased)
 
-- Keep the single `documentdb` plugin and its skills + MCP payload. Pin the launcher to Microsoft’s DocumentDB MCP source commit rather than resolving an unqualified package from npm. Document installation, upgrade and removal in the Azure repository marketplace, including the distinction between skill discovery, server readiness and database authorization.
+- Keep the single `documentdb` plugin and its skills + MCP payload. Launch the MCP server from the default branch (`main`) of Microsoft’s DocumentDB MCP repository rather than resolving an unqualified npm package name. Document installation, upgrade and removal in the Azure repository marketplace, including the distinction between skill discovery, server readiness and database authorization.
 - Codex now installs the plugin at the marketplace revision you select instead of fetching the plugin separately from `main`. The plugin and marketplace names are unchanged.
 - Correct managed Azure DocumentDB (with MongoDB compatibility) query and indexing guidance: distinguish traditional filter indexes from ordered indexes that can supply eligible sort orders; verify the target plan before claiming sort elimination.
 
