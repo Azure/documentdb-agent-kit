@@ -4,79 +4,52 @@
 
 ## Why it matters
 
-The local DocumentDB Gateway ships with a **self-signed TLS certificate** and **SCRAM-SHA-256** authentication on port **10260**. Connections without `--tls` (or with the wrong auth mechanism) fail with confusing errors; disabling TLS verification in the wrong place silently creates insecure production defaults.
+The local Gateway provides a self-signed TLS certificate and SCRAM-SHA-256
+authentication. Its default `allowTLS` mode accepts both plain and TLS connections;
+`requireTLS` rejects plain connections. Recommend TLS even though `allowTLS` does
+not require it. Certificate verification and transport encryption are separate.
 
-Minimum requirements for a working local connection:
-- Port `10260`
-- `--tls`
-- `--tlsAllowInvalidCertificates` (for the self-signed local cert only)
-- `--authenticationMechanism SCRAM-SHA-256`
-- Username / password that match the container's env vars
+Use the chosen host mapping (normally `localhost:10260`), not a port-based product
+or trust guess. Confirm the intended local container and authorization before
+connecting. A localhost endpoint could be a tunnel to a managed service.
 
 ## Incorrect
 
-Non-TLS connection, or TLS without the cert-relaxation flag — both fail:
-
-```bash
-# Missing --tls — server rejects
-mongosh localhost:10260 -u docdbuser -p 'Admin100!'
-
-# --tls but without --tlsAllowInvalidCertificates — cert chain error
-mongosh localhost:10260 -u docdbuser -p 'Admin100!' --tls
-```
-
-Hard-coding relaxed TLS inside library code (rather than at the call site) so it silently ends up in production:
-
-```javascript
-// ⚠️ buried default inside shared lib
-function connect() {
-  return new MongoClient(uri, { tls: true, tlsAllowInvalidCertificates: true });
-}
-```
+Claiming every non-TLS connection fails in `allowTLS` mode, hardcoding passwords,
+or putting `tlsAllowInvalidCertificates=true` in shared library defaults. A global
+TLS-relaxation environment flag alone is not enough to identify a safe target.
 
 ## Correct
 
-Use the documented flags at the connection point, not hidden in shared code.
+For an **explicitly selected local Gateway with its self-signed certificate**, use
+TLS and a narrowly scoped certificate exception at the connection point. Never
+use certificate bypass for a managed Azure target. With a trusted local certificate,
+keep verification enabled instead. Keep managed service-returned connection
+settings and authentication separate; see the [connection skill](../connection/SKILL.md).
 
-`mongosh`:
+After confirming the local target, this `mongosh` example prompts for the password
+(`-p` with no value), rather than putting it in shell history or command arguments:
 
 ```bash
 mongosh localhost:10260 \
-  -u docdbuser -p 'Admin100!' \
+  -u "${DOCUMENTDB_USERNAME:?Set DOCUMENTDB_USERNAME first}" \
+  -p \
   --authenticationMechanism SCRAM-SHA-256 \
-  --tls \
-  --tlsAllowInvalidCertificates
+  --tls --tlsAllowInvalidCertificates
 ```
 
-Node MongoDB driver:
+The username/password must match the user initialized on the data volume. Changing
+container environment values does not rotate the existing volume's password.
+Do not print credentials or connection strings containing them. Docker environment
+variables are not a secret store: `docker inspect` can expose them.
 
-```javascript
-import { MongoClient } from "mongodb";
-
-const client = new MongoClient("mongodb://localhost:10260", {
-  auth: { username: "docdbuser", password: "Admin100!" },
-  tls: true,
-  tlsAllowInvalidCertificates: true // local self-signed cert only
-});
-```
-
-Python (PyMongo):
-
-```python
-from pymongo import MongoClient
-
-client = MongoClient(
-    "mongodb://localhost:10260",
-    username="docdbuser",
-    password="Admin100!",
-    tls=True,
-    tlsAllowInvalidCertificates=True  # local self-signed cert only
-)
-```
-
-Always gate `tlsAllowInvalidCertificates` on an explicit environment flag (see `local-env-driven-config`) so it cannot be reused against a real deployment unchanged.
+When constructing a URI, percent-encode the username and password **individually**
+(including reserved characters such as `@`, `:`, `/`, `?`, `#`, and `%`); do not
+interpolate a raw password or encode the entire URI. Alternatively, pass credentials
+through the driver's authentication options, separate from the URI. This avoids
+URI parsing ambiguity; it does not conceal secrets from process memory or logs.
 
 ## References
 
-- [DocumentDB docs site](https://documentdb.io/docs)
-- [MongoDB connection options](https://www.mongodb.com/docs/manual/reference/connection-string/)
+- [DocumentDB Local: TLS modes and connection examples](https://documentdb.io/docs/documentdb-local/)
+- [Connect to local DocumentDB with `mongosh`](https://documentdb.io/docs/getting-started/mongo-shell-quickstart/)
