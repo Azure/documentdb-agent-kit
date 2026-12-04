@@ -92,7 +92,7 @@ and performs no seed or verification operation.
 Use these headings in the generated sample README, filled with actual commands
 and facts rather than generic claims:
 
-- **Target:** managed Azure DocumentDB versus local/self-hosted DocumentDB;
+- **Target:** managed Azure DocumentDB (with MongoDB compatibility) versus local/self-hosted DocumentDB;
   selected database/collection and ownership boundaries. Do not assume parity.
 - **Prerequisites:** runtime and dependency requirements, existing target access,
   and only the permissions needed by the documented steps. Link the relevant

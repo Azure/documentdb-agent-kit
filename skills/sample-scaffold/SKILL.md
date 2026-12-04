@@ -11,7 +11,7 @@ description: >-
 
 Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
 
-1. Establish the sample's target: managed Azure DocumentDB or local/self-hosted
+1. Establish the sample's target: managed Azure DocumentDB (with MongoDB compatibility) or local/self-hosted
    DocumentDB, language/runtime, and existing configuration conventions. Preserve
    working demos and their key names (including `MONGODB_URI`); do not perform a
    kit-wide rename. **Done:** target and sample boundaries are explicit.
