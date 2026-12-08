@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased — Driver lifecycle and validation guidance
+## Unreleased — Verifiable connection tuning
 
-Clarify driver skill selection and the JavaScript/Express audience. Define singleton client inputs and database selection, await readiness before HTTP startup, handle startup failure, and delegate pool sizing to the connection skill. Link retry configuration to Microsoft Learn and add a database-free validation walkthrough with expected output.
+Clarify the connection skill's tuning scope and illustrative scenario values.
+Add secret-safe CLI discovery and connection verification, explicit endpoint and
+read-target selection, Node.js pool accounting and idle-cleanup prerequisites,
+and evidence-based retry and replica-consistency caveats.
 
 ## Unreleased — Money and UTC event-time modeling
 
