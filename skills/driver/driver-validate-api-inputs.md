@@ -93,6 +93,51 @@ function apiErrorHandler(error, _req, res, _next) {
 
 Register this error handler after the JSON parser and routes.
 
+## Try the validation flow without a database
+
+Copy the first Correct JavaScript block (from `class InputError` through `seedFromRequest`) into a scratch file named `validation-demo.cjs`, then append the code below. With Node.js available, run `node validation-demo.cjs` from that file's directory. No packages, credentials, HTTP server, or database are used: the callback records validated arguments instead of writing events. This demonstrates the helper flow only; it does not replace the real HTTP parser and database-state checks below.
+
+```javascript
+async function demo() {
+  let callbackCalls = 0;
+  const writeEvents = async ({ count, customerId, timestamp }) => {
+    callbackCalls += 1;
+    return { count, customerId, timestamp: timestamp.toISOString() };
+  };
+  const body = {
+    count: "2",
+    customerId: "customer_1",
+    timestamp: "2026-01-01T00:00:00Z"
+  };
+  const result = await seedFromRequest(body, writeEvents);
+  if (result.count !== 2 || result.customerId !== "customer_1" ||
+      result.timestamp !== "2026-01-01T00:00:00.000Z" || callbackCalls !== 1) {
+    throw new Error("Valid input did not produce the expected callback result.");
+  }
+  console.log(JSON.stringify(result));
+  try {
+    await seedFromRequest({ ...body, count: "1junk" }, writeEvents);
+    throw new Error("Invalid input was accepted.");
+  } catch (error) {
+    if (!(error instanceof InputError) || callbackCalls !== 1) throw error;
+    console.log("INVALID_COUNT_REJECTED; callbackCalls=1");
+  }
+}
+demo().catch(() => {
+  console.error("VALIDATION_DEMO_FAILED");
+  process.exitCode = 1;
+});
+```
+
+Expected output, with exit code 0:
+
+```text
+{"count":2,"customerId":"customer_1","timestamp":"2026-01-01T00:00:00.000Z"}
+INVALID_COUNT_REJECTED; callbackCalls=1
+```
+
+The callback runs once for the valid request and is not called again for the invalid count. Any unexpected result prints `VALIDATION_DEMO_FAILED` and sets exit code 1.
+
 ## Verification
 
 - Invalid seed counts `0`/`-1`, malformed limits `"1.5"`/`"1junk"`, and arrays/objects must fail before any write callback.
