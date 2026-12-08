@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Driver lifecycle and validation guidance
+
+Clarify driver skill selection and the JavaScript/Express audience. Define singleton client inputs and database selection, await readiness before HTTP startup, handle startup failure, and delegate pool sizing to the connection skill. Link retry configuration to Microsoft Learn and add a database-free validation walkthrough with expected output.
+
 ## Unreleased — Money and UTC event-time modeling
 
 Add two data-modeling rules: `model-monetary-values` (store money as Decimal128 built from a decimal string, or as `long` integer minor units, always with a currency) and `model-dates-bson-utc` (store event times as UTC BSON dates and query them with half-open `$gte`/`$lt` ranges). The `data-modeling-bson` tests run the rules' Python examples through PyMongo's BSON codec without a database, and `testing/requirements.txt` pins `pymongo` for them.
