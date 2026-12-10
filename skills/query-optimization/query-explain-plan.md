@@ -11,7 +11,7 @@ Give the developer two separate answers:
 
 ## Same ordered index and filter, opposite answers
 
-Suppose `getIndexes()` confirms an ordered compound index `{ zone: 1, priority: -1 }` (`storageEngine.enableOrderedIndexes: true`). Both queries below filter on the first index path. The leading `$in` selects two distinct zones, not one equality value.
+Suppose `getIndexes()` confirms an ordered compound index `{ zone: 1, priority: -1 }` (`storageEngine.enableOrderedIndex: true`). Both queries below filter on the first index path. The leading `$in` selects two distinct zones, not one equality value.
 
 ```javascript
 const filter = { zone: { $in: ["east", "west"] } };
@@ -42,8 +42,8 @@ const plan = await db.orders.find({ customerId }).sort({ createdAt: -1 }).explai
   available. For an approved change, compare before and after with the same inputs.
 - On a sharded collection, inspect the shards actually reached, if reported.
   Do not assume a filter was targeted from the index name.
-- Managed service limits describe in-memory sorting without index pushdown.
-  Eligible ordered indexes have their own pushdown rules. Verify the index type
+- Traditional indexes do not supply sort order. Eligible ordered indexes
+  have their own pushdown rules. Verify the index type
   and observed ordering rather than promising a sort-free plan from the key pattern.
 
 For repeatable CI comparisons use a representative fixture and a workload-specific
@@ -52,4 +52,4 @@ budget, not a universal scan ratio or a required stage name.
 ## References
 
 - [Azure DocumentDB (with MongoDB compatibility) indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
-- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
+- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order)

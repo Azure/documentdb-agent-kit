@@ -181,10 +181,9 @@ sort work is the priority, try **Equality–Sort–Range (ESR)**. If a tight ran
 can eliminate most candidates, compare **Equality–Range–Sort (ERS)** or a narrower
 filter-only index and budget for sorting. Keep the query's sort and tie-breaker.
 
-[Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
-describe in-memory sorting without index pushdown. The more specific
-[ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
-documents pushdown for eligible ordered indexes and query shapes. Do not apply
+Traditional indexes can narrow filters without supplying sort order. The
+[ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order)
+documents index-based sorting for eligible index and query shapes. Do not apply
 community MongoDB's equality–sort–range (ESR) rule as a managed-service guarantee,
 or infer managed behavior from a local open-source DocumentDB plan. Verify the
 index type and the exact managed plan before attributing ordering to an index.

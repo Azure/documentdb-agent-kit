@@ -10,11 +10,11 @@ Companion skill to `documentdb-query-optimizer`. That skill answers *"why is thi
 
 Azure DocumentDB supports the standard MongoDB index types. Only `_id` is created automatically — every other index must be created explicitly. Default limit: **64 single-field indexes per collection** (extendable to 300 on request).
 
-For sorted queries, distinguish traditional indexes (in-memory sort) from ordered indexes (`storageEngine.enableOrderedIndexes`), which can supply eligible sort orders. Check `getIndexes()`, the query shape and its execution plan before claiming a sort is eliminated. A sort field is not automatically a filter. See the [compound index examples](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules).
+For sorted queries, distinguish traditional indexes (in-memory sort) from ordered indexes (`storageEngine.enableOrderedIndex`), which can supply eligible sort orders. Check `getIndexes()`, the query shape and its execution plan before claiming a sort is eliminated. A sort field is not automatically a filter. See the [compound index examples](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order).
 
 ### Index engine types
 
-> The index key pattern and the `_id` index alone do not identify the index implementation used for a particular query. See [ordered versus non-ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#identify-ordered-versus-non-ordered-indexes) for the service-reported options.
+> The index key pattern and the `_id` index alone do not identify the index implementation used for a particular query. See [ordered versus non-ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#am-i-affected) for the service-reported options.
 
 ## Rules
 

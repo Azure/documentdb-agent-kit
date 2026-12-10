@@ -37,7 +37,7 @@ db.orders.find({ customerId, status: "open" })
 ```
 
 Did the chosen index reduce the candidates examined? Did the plan still sort?
-Answer separately. The service limits document in-memory sorting; eligible
+Answer separately. Traditional indexes do not supply sort order; eligible
 ordered indexes have specific pushdown rules. An `IXSCAN` alone is not proof
 of index-backed ordering.
 
@@ -45,4 +45,4 @@ of index-backed ordering.
 
 - [Indexing in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/indexing)
 - [General indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
-- [Ordered-index sort pushdown rules](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
+- [Ordered-index sort pushdown rules](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order)

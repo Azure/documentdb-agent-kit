@@ -37,7 +37,7 @@ class ManagedSortGuidance(unittest.TestCase):
         self.assertRegex(section, r'total:\s*\{\s*\$gt:')
         self.assertRegex(section, r'\.sort\(\{\s*createdAt:\s*-1')
         specs = re.findall(r'// (ESR|ERS):[^\n]*\n\s*db\.orders\.createIndex\(\s*\{([^{}]+)\}\s*,\s*'
-                           r'\{\s*storageEngine:\s*\{\s*enableOrderedIndexes:\s*true', section)
+                           r'\{\s*storageEngine:\s*\{\s*enableOrderedIndex:\s*true', section)
         self.assertCountEqual([label for label, _ in specs], ['ESR', 'ERS'])
         for label, spec in specs:
             keys = re.findall(r'(\w+)\s*:\s*(-?1)\b', spec)
@@ -45,19 +45,29 @@ class ManagedSortGuidance(unittest.TestCase):
             suffix = [('createdAt', '-1'), ('total', '1')]
             self.assertEqual(keys[2:], suffix if label == 'ESR' else suffix[::-1])
 
-    def test_ordered_index_examples_keep_the_prefix_control(self):
-        page = (SKILLS / 'indexing/index-compound-esr.md').read_text(encoding='utf-8')
-        self.assertIn('storageEngine.enableOrderedIndexes', page)
-        self.assertIn('how-to-migrate-ordered-indexes#sort-pushdown-rules', page)
+    def assert_equality_prefix_example(self, page):
+        self.assertIn('storageEngine.enableOrderedIndex', page)
+        self.assertIn('how-to-migrate-ordered-indexes#match-the-sort-order', page)
         block, = [b for b in re.findall(r'```javascript\n(.*?)```', page, re.S)
                   if 'const filter =' in b and '$in' in b]
-        # Same predicate, same index. Dropping its leading sort path changes eligibility.
+        # The skipped preceding key is fixed by scalar equality. The later $in
+        # does not undo that equality; neither candidate proves plan selection.
+        self.assertRegex(block, r'tenantId:\s*"t1"')
+        self.assertRegex(block, r'total:\s*\{\s*\$in:')
         cases = re.findall(r'find\(filter\)\.sort\(\{([^}]*)\}\);\s*//([^\n]+)', block)
         self.assertEqual(len(cases), 2)
         keys = [re.findall(r'(\w+)\s*:\s*(-?1)\b', spec) for spec, _ in cases]
         self.assertEqual(keys, [[('tenantId', '1'), ('total', '-1')], [('total', '-1')]])
         self.assertRegex(cases[0][1].lower(), r'^\s*eligible\b')
-        self.assertIn('in-memory', cases[1][1].lower())
+        self.assertIn('can use index ordering', cases[1][1].lower())
+        self.assertIn('fixed by equality', cases[1][1].lower())
+        self.assertIn('verify with explain', cases[1][1].lower())
+        self.assertNotIn('in-memory', cases[1][1].lower())
+
+    def test_ordered_index_examples_allow_equality_fixed_prefix(self):
+        page = (SKILLS / 'indexing/index-compound-esr.md').read_text(encoding='utf-8')
+        self.assert_equality_prefix_example(page)
+        self.assertIn('Sort-only queries can use a matching leading sort prefix without a filter', page)
 
     def test_explain_reference_distinguishes_full_reverse_from_skipped_prefix(self):
         page = (SKILLS / 'query-optimization/query-explain-plan.md').read_text(encoding='utf-8')
@@ -72,7 +82,7 @@ class ManagedSortGuidance(unittest.TestCase):
         self.assertRegex(rows[0][1].lower(), r'^\s*eligible\b')
         self.assertRegex(rows[1][1].lower(), r'^\s*(?:ineligible|not eligible)\b')
         self.assertIn('getIndexes()', page)
-        self.assertIn('storageEngine.enableOrderedIndexes', page)
+        self.assertIn('storageEngine.enableOrderedIndex', page)
 
     def test_next_page_timestamp_and_id_tie_are_predicates(self):
         page = (SKILLS / 'query-optimizer/references/core-indexing-principles.md').read_text(encoding='utf-8')
@@ -106,6 +116,66 @@ class ManagedSortGuidance(unittest.TestCase):
                 for pattern in invalid:
                     with self.subTest(file=path.name, pattern=pattern):
                         self.assertNotRegex(text, pattern)
+
+    def assert_reviewed_option_and_anchors(self, text):
+        self.assertNotIn('enableOrderedIndexes', text)
+        self.assertNotIn('#sort-pushdown-rules', text)
+        self.assertNotIn('#identify-ordered-versus-non-ordered-indexes', text)
+
+    def test_reviewed_option_and_current_anchors_across_shipped_guidance(self):
+        paths = [path for area in ('indexing', 'query-optimization', 'query-optimizer')
+                 for path in (SKILLS / area).rglob('*.md')]
+        paths.append(ROOT / 'testing/scenarios/managed-sort-guidance/SCENARIO.md')
+        for path in paths:
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                self.assert_reviewed_option_and_anchors(path.read_text(encoding='utf-8'))
+        skill = (SKILLS / 'indexing/SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('#match-the-sort-order', skill)
+        self.assertIn('#am-i-affected', skill)
+
+    def assert_geospatial_example(self, page):
+        section = page.split('### 14. Geospatial\n', 1)[1].split('\n### ', 1)[0]
+        block, = re.findall(r'```javascript\n(.*?)```', section, re.S)
+        specs = re.findall(r'\.createIndex\(\s*\{([^{}]+)\}', block)
+        self.assertEqual(len(specs), 1)
+        self.assertRegex(specs[0], r'^\s*location:\s*"2dsphere"\s*$')
+        self.assertNotIn('category', block)
+        self.assertIn('$near:', block)
+        self.assertIn('#geospatial-indexing-limitations', section)
+        self.assertIn('Do not remove a required business filter', section)
+
+    def test_geospatial_cookbook_uses_one_field_not_unsupported_compound_index(self):
+        page = (SKILLS / 'indexing/index-pattern-cookbook.md').read_text(encoding='utf-8')
+        self.assert_geospatial_example(page)
+
+    def test_manual_matrix_agrees_with_equality_prefix_example(self):
+        page = (ROOT / 'testing/scenarios/managed-sort-guidance/SCENARIO.md').read_text()
+        row, = [line for line in page.splitlines() if 'total:{$in:[95,97]}' in line]
+        self.assertIn('Both are ordering candidates', row)
+        self.assertIn('Verify the exact plans', row)
+        self.assertNotIn('no without it', row)
+
+    def test_negative_mutations_reject_review_regressions(self):
+        compound = (SKILLS / 'indexing/index-compound-esr.md').read_text(encoding='utf-8')
+        for before, after in (
+            ('Can use index ordering because tenantId is fixed by equality; verify with explain.',
+             'In-memory sort: omitted prefix.'),
+            ('tenantId: "t1"', 'tenantId: { $in: ["t1", "t2"] }'),
+        ):
+            with self.subTest(mutation=after):
+                self.assertIn(before, compound)
+                with self.assertRaises(AssertionError):
+                    self.assert_equality_prefix_example(compound.replace(before, after))
+        for invalid in ('enableOrderedIndexes', '#sort-pushdown-rules',
+                        '#identify-ordered-versus-non-ordered-indexes'):
+            with self.subTest(mutation=invalid), self.assertRaises(AssertionError):
+                self.assert_reviewed_option_and_anchors(compound + '\n' + invalid)
+        cookbook = (SKILLS / 'indexing/index-pattern-cookbook.md').read_text(encoding='utf-8')
+        old = 'createIndex({ location: "2dsphere" })'
+        self.assertIn(old, cookbook)
+        with self.assertRaises(AssertionError):
+            self.assert_geospatial_example(cookbook.replace(
+                old, 'createIndex({ category: 1, location: "2dsphere" })'))
 
 
 if __name__ == '__main__':

@@ -39,11 +39,10 @@ Every collection automatically has an `_id` index.
 
 ## Choose key order for filtering or sorting
 
-[Azure DocumentDB (with MongoDB compatibility) service limits](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
-describe in-memory sorting without index pushdown. The managed service also has
-[ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes),
-which support sort pushdown for particular index and query shapes. Inspect the
-index options (`getIndexes()`, including `storageEngine.enableOrderedIndexes`)
+Traditional indexes can narrow filters without supplying sort order. The
+[ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order)
+documents index-based sorting for eligible index and query shapes. Inspect the
+index options (`getIndexes()`, including `storageEngine.enableOrderedIndex`)
 and the exact plan before claiming a sort is index-backed. Community MongoDB's
 equality–sort–range (ESR) guideline and a local open-source DocumentDB plan do
 not establish that behavior on a managed cluster.
@@ -180,4 +179,4 @@ db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 });
 
 - [Indexing in Azure DocumentDB (with MongoDB compatibility)](https://learn.microsoft.com/azure/documentdb/indexing)
 - [General indexing limitations](https://learn.microsoft.com/azure/documentdb/limitations#general-indexing-limitations)
-- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules)
+- [Sort pushdown rules for ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order)

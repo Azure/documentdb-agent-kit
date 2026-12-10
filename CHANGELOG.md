@@ -5,6 +5,7 @@
 - Keep the single `documentdb` plugin and its skills + MCP payload. Launch the MCP server from the default branch (`main`) of Microsoft’s DocumentDB MCP repository rather than resolving an unqualified npm package name. Document installation, upgrade and removal in the Azure repository marketplace, including the distinction between skill discovery, server readiness and database authorization.
 - Codex now installs the plugin at the marketplace revision you select instead of fetching the plugin separately from `main`. The plugin and marketplace names are unchanged.
 - Correct managed Azure DocumentDB (with MongoDB compatibility) query and indexing guidance: distinguish traditional filter indexes from ordered indexes that can supply eligible sort orders; verify the target plan before claiming sort elimination.
+- Use the documented singular `enableOrderedIndex` option, allow equality-fixed sort prefixes, and keep the geospatial cookbook example single-field. Update the ordered-index reference anchors and the corresponding offline regression contracts.
 
 ## Unreleased — Verifiable connection tuning
 

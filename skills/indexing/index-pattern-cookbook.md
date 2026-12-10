@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-These are alternatives for **Azure DocumentDB (with MongoDB compatibility)**, not a list of indexes to create. Unless ordered options are shown, the ordinary query examples propose keys for filtering, not sort pushdown. Where order matters, compare an explicitly ordered candidate against the [compound index rules](index-compound-esr.md); inspect the actual index options and plan.
+These are alternatives for **Azure DocumentDB (with MongoDB compatibility)**, not a list of indexes to create. Unless ordered options are shown, the ordinary query examples propose keys for filtering, not a claim about sort pushdown. An omitted creation option does not establish the index type: cluster defaults can create an ordered index. Where order matters, compare an explicitly ordered candidate against the [compound index rules](index-compound-esr.md); inspect the actual index options and plan.
 
 ## Pattern → index cookbook
 
@@ -14,7 +14,7 @@ These are alternatives for **Azure DocumentDB (with MongoDB compatibility)**, no
 db.orders.find({ status: "shipped" }).sort({ createdAt: -1 });
 db.orders.createIndex({ status: 1 });  // filter-only candidate if status is selective
 // Alternative for ordering within one status:
-db.orders.createIndex({ status: 1, createdAt: -1 }, { storageEngine: { enableOrderedIndexes: true } });
+db.orders.createIndex({ status: 1, createdAt: -1 }, { storageEngine: { enableOrderedIndex: true } });
 ```
 
 ### 2. Multi-equality
@@ -64,10 +64,10 @@ db.orders.find({ status: "shipped", region: "US", total: { $gt: 100 } })
          .sort({ createdAt: -1 });
 // ESR: prioritize reading matches in date order within the two fixed equality keys.
 db.orders.createIndex({ status: 1, region: 1, createdAt: -1, total: 1 },
-                      { storageEngine: { enableOrderedIndexes: true } });
+                      { storageEngine: { enableOrderedIndex: true } });
 // ERS: prioritize a selective total range; dates restart at each different total.
 db.orders.createIndex({ status: 1, region: 1, total: 1, createdAt: -1 },
-                      { storageEngine: { enableOrderedIndexes: true } });
+                      { storageEngine: { enableOrderedIndex: true } });
 ```
 
 Compare these alternatives on the **same query**. ESR is a sort-priority candidate, not proof the suffix-only sort is pushed down. With ERS, compare the narrower filter-only key without `createdAt` if a separate sort is acceptable.
@@ -162,13 +162,12 @@ Open-source DocumentDB rejects collation with code 115 until it is turned on; se
 ### 14. Geospatial
 
 ```javascript
-db.stores.createIndex({ category: 1, location: "2dsphere" });
+db.stores.createIndex({ location: "2dsphere" });
 db.stores.find({
-  category: "coffee",
   location: { $near: { $geometry: { type: "Point", coordinates: [lng, lat] }, $maxDistance: 5000 } }
 });
 ```
-See [index-2dsphere-geospatial](index-2dsphere-geospatial.md).
+This example is geospatial-only: [managed-service limitations](https://learn.microsoft.com/azure/documentdb/limitations#geospatial-indexing-limitations) do not support compound regular-field + geospatial indexes. Do not remove a required business filter from a real query just to fit an index; preserve its result semantics and evaluate that filter separately. See [index-2dsphere-geospatial](index-2dsphere-geospatial.md).
 
 ### 15. Full-text (keyword) search
 

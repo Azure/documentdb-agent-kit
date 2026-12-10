@@ -4,7 +4,7 @@
 
 ## Why it matters
 
-A single-field index is the simplest useful index — one field, indexed so the engine can jump directly to matching documents instead of scanning the whole collection. Get this right first: most "slow query" problems are a single missing single-field index, not an exotic index type. A traditional index on `price` can help a `price` predicate but does not push sorting into the index. For an ordered index, verify the index options, query shape and plan; do not infer an ordered scan just from `1` or `-1`. See the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#sort-pushdown-rules).
+A single-field index is the simplest useful index — one field, indexed so the engine can jump directly to matching documents instead of scanning the whole collection. Get this right first: most "slow query" problems are a single missing single-field index, not an exotic index type. A traditional index on `price` can help a `price` predicate but does not push sorting into the index. For an ordered index, verify the index options, query shape and plan; do not infer an ordered scan just from `1` or `-1`. See the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order).
 
 Azure DocumentDB allows up to **64 single-field indexes per collection** by default (extendable to 300 on request). Only `_id` is created automatically.
 
