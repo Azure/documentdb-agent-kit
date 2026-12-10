@@ -6,6 +6,21 @@
 - Codex now installs the plugin at the marketplace revision you select instead of fetching the plugin separately from `main`. The plugin and marketplace names are unchanged.
 - Correct managed Azure DocumentDB (with MongoDB compatibility) query and indexing guidance: distinguish traditional filter indexes from ordered indexes that can supply eligible sort orders; verify the target plan before claiming sort elimination.
 
+## Unreleased — Verifiable connection tuning
+
+Clarify the connection skill's tuning scope and illustrative scenario values.
+Add secret-safe CLI discovery and connection verification, explicit endpoint and
+read-target selection, Node.js pool accounting and idle-cleanup prerequisites,
+and evidence-based retry and replica-consistency caveats.
+
+## Unreleased — Money and UTC event-time modeling
+
+Add two data-modeling rules: `model-monetary-values` (store money as Decimal128 built from a decimal string, or as `long` integer minor units, always with a currency) and `model-dates-bson-utc` (store event times as UTC BSON dates and query them with half-open `$gte`/`$lt` ranges). The `data-modeling-bson` tests run the rules' Python examples through PyMongo's BSON codec without a database, and `testing/requirements.txt` pins `pymongo` for them.
+
+## Unreleased — API input validation
+
+Add a driver rule for rejecting invalid identifiers, counts, and dates before database I/O and returning safe HTTP errors for malformed or oversized JSON. Tests run the documented JavaScript examples without a database.
+
 ## 2026-12-03 - Review skills-data-modeling
 
 Update these files for the listed review findings; shared files and dependent fixes are deferred:
