@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Sample configuration and README contract
+
+Add a sample-local configuration and README skill: preserve existing key names,
+reject missing or blank required values before client construction, and document
+explicit seed, observed verification, and ownership-scoped cleanup. Offline
+contracts execute the Python initialization excerpt with mocked dependencies.
+
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.

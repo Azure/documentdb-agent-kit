@@ -95,6 +95,7 @@ These skills walk the user (or another agent) through a task end-to-end.
 | `documentdb-query-optimizer` | `skills/query-optimizer/` | "Why is this slow?", index review, `explain()`-driven tuning; loads `references/core-indexing-principles.md` |
 | `documentdb-connection` | `skills/connection/` | Pool-size / timeout / retry tuning for serverless, OLTP, OLAP, or bursty workloads |
 | `documentdb-framework-integrations` | [`skills/framework-integrations/`](skills/framework-integrations/SKILL.md) | Explicit LangChain (Python or JS/TS) / LlamaIndex (Python or TS) integration requests for managed Azure DocumentDB (with MongoDB compatibility); official documentation routing only |
+| `documentdb-sample-scaffold` | `skills/sample-scaffold/` | Creating/reviewing sample configuration and README; key/consumer consistency, explicit seed, observed verification, owned cleanup |
 
 ## Routing hints for agents
 
