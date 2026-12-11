@@ -43,7 +43,10 @@ db.products.createIndex({ inStock: 1 });   // only 2 values; half the collection
 
 ## Correct
 
-Add `unique` / `sparse` / `partial` where they apply:
+Add `unique` / `sparse` / `partial` where they apply. In asynchronous application
+code, a declaration is not a completed build. Gate dependent traffic on
+[required-index readiness](index-required-readiness.md), especially when using
+Mongoose's `unique` schema option.
 
 ```javascript
 // Natural unique key
@@ -95,4 +98,4 @@ SELECT pg_reload_conf();
 ## References
 
 - [Azure DocumentDB — MQL compatibility](https://learn.microsoft.com/azure/documentdb/compatibility-query-language)
-- MongoDB docs: [Single field indexes](https://www.mongodb.com/docs/manual/core/index-single/), [Partial indexes](https://www.mongodb.com/docs/manual/core/index-partial/)
+- [Single field indexes](https://learn.microsoft.com/azure/documentdb/indexing#single-field-indexes), [partial indexes](https://learn.microsoft.com/azure/documentdb/indexing#partial-indexes)

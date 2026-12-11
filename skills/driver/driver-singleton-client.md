@@ -65,7 +65,12 @@ This example assumes application-defined string `_id` values. If the existing co
 
 Serverless (Azure Functions, Lambda): cache the client on the global/module scope so it survives warm invocations; create it lazily on first use.
 
+One-off seed/import scripts have a different lifetime: close their owned client
+in an awaited `finally`, including on failure. See
+[driver-connection-lifecycle](driver-connection-lifecycle.md); do not apply that
+cleanup per request to the shared client above.
+
 ## References
 
-- [MongoDB Node driver — connection management](https://www.mongodb.com/docs/drivers/node/current/fundamentals/connection/)
+- [Reuse client instances in Azure Functions](https://learn.microsoft.com/azure/azure-functions/manage-connections#reuse-client-instances)
 - [Azure DocumentDB retry configuration and safe application retries](https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#why-keep-retrywritesfalse) — explains the sample's `retryWrites: false`; it disables automatic retries of eligible writes, not pooling or all read retries. Application retries of operations with unknown outcomes require replay-safe design.
