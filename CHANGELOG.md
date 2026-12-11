@@ -1,18 +1,18 @@
 # Changelog
 
-## Unreleased — Unambiguous connection-string selection
-
-Require exactly one service-returned endpoint/authentication match, keep native
-credentials separate from Entra OIDC, and cross-link deployment retrieval with
-connection guidance. Preserve connection tuning, diagnostics and secret-safe
-verification; offline contracts are not live service or authentication proof.
-
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.
 Add secret-safe CLI discovery and connection verification, explicit endpoint and
 read-target selection, Node.js pool accounting and idle-cleanup prerequisites,
 and evidence-based retry and replica-consistency caveats.
+
+## Unreleased — Unambiguous connection-string selection
+
+Require exactly one service-returned endpoint/authentication match, keep native
+credentials separate from Entra OIDC, and cross-link deployment retrieval with
+connection guidance. Preserve connection tuning, diagnostics and secret-safe
+verification; offline contracts are not live service or authentication proof.
 
 ## Unreleased — Money and UTC event-time modeling
 
