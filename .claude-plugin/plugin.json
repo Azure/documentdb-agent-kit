@@ -1,7 +1,7 @@
 {
   "name": "documentdb",
-  "version": "0.1.0",
-  "description": "Official Claude plugin for Azure DocumentDB (MongoDB-compatible). Bundles the DocumentDB MCP server with skills for data modeling, indexing, query optimization, vector search, full-text search, deployment, security, and more.",
+  "version": "0.1.1",
+  "description": "Official Claude plugin for Azure DocumentDB (with MongoDB compatibility). Bundles the DocumentDB MCP server with skills for data modeling, indexing, query optimization, vector search, full-text search, deployment, security, and more.",
   "author": {
     "name": "Azure",
     "email": "mongodb-feedback@microsoft.com",

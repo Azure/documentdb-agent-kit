@@ -34,7 +34,7 @@ DocumentDBSlowQueries_CL   // or the current table name
 | take 20
 ```
 
-Action items from this dashboard typically include: adding a compound index, adjusting ESR ordering, fixing an unbounded query, or switching a regex to a prefix-anchored form.
+Action items from this dashboard typically include: testing an index for a selective filter, fixing an unbounded query, or switching a regex to a prefix-anchored form.
 
 ## References
 

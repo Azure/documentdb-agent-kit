@@ -48,7 +48,7 @@ jobs:
       - name: Token accounting, eval configs, router, API guidance
         working-directory: testing
         # These scenarios do not require a live container or credentials.
-        run: python -m pytest -ra scenarios/token-accounting scenarios/evals-config scenarios/portable-cli scenarios/api-guidance
+        run: python -m pytest -ra scenarios/token-accounting scenarios/evals-config scenarios/portable-cli scenarios/api-guidance scenarios/managed-sort-guidance
 
   windows:
     name: Windows portable CLI contracts

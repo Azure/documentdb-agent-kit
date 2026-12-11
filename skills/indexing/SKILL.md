@@ -1,6 +1,6 @@
 ---
 name: documentdb-indexing
-description: Index-type selection and shape guidance for Azure DocumentDB — when to use single-field, compound (ESR), multikey, wildcard, hashed, 2dsphere, TTL, and vector indexes; query-pattern → index-shape cookbook; per-collection index budget; DocumentDB-specific preference for `textSearch` over community `$text`. Use when designing or reviewing indexes, choosing an index type for a query pattern, or deciding whether an additional index is worth the write cost.
+description: Index-type selection and shape guidance for Azure DocumentDB (with MongoDB compatibility) — when to use single-field, compound, multikey, wildcard, hashed, 2dsphere, TTL, and vector indexes; query-pattern → index-shape cookbook; per-collection index budget; DocumentDB-specific preference for `textSearch` over community `$text`. Use when designing or reviewing indexes, choosing an index type for a query pattern, or deciding whether an additional index is worth the write cost.
 license: MIT
 ---
 
@@ -10,14 +10,16 @@ Companion skill to `documentdb-query-optimizer`. That skill answers *"why is thi
 
 Azure DocumentDB supports the standard MongoDB index types. Only `_id` is created automatically — every other index must be created explicitly. Default limit: **64 single-field indexes per collection** (extendable to 300 on request).
 
+For sorted queries, distinguish traditional indexes (in-memory sort) from ordered indexes (`storageEngine.enableOrderedIndex`), which can supply eligible sort orders. Check `getIndexes()`, the query shape and its execution plan before claiming a sort is eliminated. A sort field is not automatically a filter. See the [compound index examples](index-compound-esr.md) and the [ordered-index guide](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#match-the-sort-order).
+
 ### Index engine types
 
-> **`_id` vs regular indexes:** The `_id` index is a **B-tree**, created automatically, and cannot be dropped. For sharded collections the `_id` key is composite — it includes a hash of the shard key. All other indexes created via `createIndex` are **RUM** indexes; the exception is geospatial indexes (`2dsphere`, `2d`), which are **GiST** indexes.
+> The index key pattern and the `_id` index alone do not identify the index implementation used for a particular query. See [ordered versus non-ordered indexes](https://learn.microsoft.com/azure/documentdb/how-to-migrate-ordered-indexes#am-i-affected) for the service-reported options.
 
 ## Rules
 
 - [index-single-field](index-single-field.md) — When a single-field index is enough; direction, options (`unique`, `sparse`, `partial`, collation).
-- [index-compound-esr](index-compound-esr.md) — Compound index design via ESR (Equality → Sort → Range); prefer one compound over many singles.
+- [index-compound-esr](index-compound-esr.md) — Equality–Sort–Range for sort priority versus Equality–Range–Sort for a selective range; check ordered-index eligibility.
 - [index-multikey-arrays](index-multikey-arrays.md) — Indexing array fields; the one-array-per-compound (parallel-array) restriction; multikey can't cover queries.
 - [index-text-prefer-textsearch](index-text-prefer-textsearch.md) — On Azure DocumentDB, prefer the `textSearch` index + `$search` over community `$text` indexes.
 - [index-wildcard-dynamic-schemas](index-wildcard-dynamic-schemas.md) — Wildcard indexes for truly dynamic schemas; cost vs benefit; scope the prefix.
