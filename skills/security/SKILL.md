@@ -6,6 +6,8 @@ license: MIT
 
 # Security — Azure DocumentDB (with MongoDB compatibility)
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Core controls: TLS on the wire, network isolation with Private Endpoint, Microsoft Entra ID for identity, and CMK for data-at-rest encryption on regulated workloads.
 
 ## Rules

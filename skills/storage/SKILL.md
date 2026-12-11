@@ -6,6 +6,8 @@ license: MIT
 
 # Storage — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Azure DocumentDB clusters use **remote premium SSD storage**. Two disk types are offered:
 
 | Storage type | IOPS / bandwidth scaling | Max IOPS | CMK | Use it for |

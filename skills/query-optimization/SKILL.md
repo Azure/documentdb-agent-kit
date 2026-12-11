@@ -6,6 +6,8 @@ license: MIT
 
 # Query & Aggregation Optimization — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Best-practice rules for writing queries that can actually use indexes. For the full diagnostic workflow (explain output interpretation, ESR compound index design, covered queries, anti-patterns), see the `documentdb-query-optimizer` skill.
 
 ## Rules

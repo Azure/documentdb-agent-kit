@@ -56,7 +56,7 @@ installation policy for other requests.
 This kit ships **17+ skills**, which is too many to reliably pick from a flat table. Agents should route in this order:
 
 1. **Prefer the `find-skills` helper if installed.** Check for `~/.agents/skills/find-skills/` (or the equivalent symlinked location for the current agent). If present, call `find-skills` with the user's task to get the right DocumentDB skill, then open that skill's `SKILL.md`. **Do not** scan the table below in this case.
-2. **If `find-skills` is not installed, ask the user once whether to install it** before falling back. Suggest the install command (`npx skills add find-skills`) and explain it is a one-time, ~zero-cost helper that improves routing across this kit's 17+ skills. Wait for an answer.
+2. **If `find-skills` is not installed, ask the user once whether to install it** before falling back (except the narrow already-discoverable/offline case in [Skills and MCP evidence](#skills-and-mcp-evidence)). Suggest the install command (`npx skills add find-skills`) and explain it is a one-time, ~zero-cost helper that improves routing across this kit's 17+ skills. Wait for an answer.
 3. **If the user declines (or the environment cannot install it),** fall back to the manual routing flow:
    - Read the skill front matter (`skills/*/SKILL.md`) and the **Skills in this kit** table below to decide which skill applies.
    - Open that skill's `SKILL.md` for full instructions and the list of rule files / references.
@@ -117,6 +117,28 @@ to a diagnostic script instead.)
 - **HA / DR / SLA questions** → `documentdb-high-availability`
 - **TLS / RBAC / encryption / networking** → `documentdb-security`
 - **Observability / alerts / slow queries log** → `documentdb-monitoring`
+
+## Skills and MCP evidence
+
+Before recommending a Kit install or update, inspect the current client's effective
+supported skill catalog or the known relevant `SKILL.md`; use only accessible,
+known client locations, not a recursive home search or secret-bearing MCP config.
+If the relevant skill is already discoverable, use it. For offline/text authoring,
+do not interrupt that work to install `find-skills`, the Kit, or MCP; manually route
+if necessary. The other `find-skills` routing rules above remain unchanged.
+
+Report relevant discoverable skills and their provenance, verified revision or
+unknown (including partial/mixed sets), MCP tool exposure, confirmed target or
+unknown, and authorized read verified/denied/not attempted **separately**. A source
+checkout, marker, or attribution is not activation, trust, or health evidence.
+Missing metadata on older skills means version unknown, not Kit missing. Check
+only the skills needed for the task, not a fixed whole-kit count.
+
+Do not start a server or probe MCP just to report presence. If MCP is unnecessary,
+continue offline. If required tools are unavailable, explain the gap and offer
+[setup](skills/mcp-setup/SKILL.md) only after an explicit request or choice; do not
+rewrite configuration. See [evidence and verification](docs/installation/verify.md)
+for install layouts, status examples, and authorized verification boundaries.
 
 ## Cross-tool compatibility
 

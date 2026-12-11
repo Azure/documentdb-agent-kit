@@ -16,6 +16,8 @@ description: >-
 
 # Azure DocumentDB Connection Optimizer
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Use this skill when you maintain a MongoDB-compatible application on Azure
 DocumentDB (with MongoDB compatibility) and need to tune connection pools, idle
 behavior, timeouts, or retry policies. It is for developers investigating
@@ -58,13 +60,15 @@ exceeding `maxIdleTimeMS`.
 > **Python async note:** For new async Python code, use PyMongo's native
 > `AsyncMongoClient` (`from pymongo import AsyncMongoClient`). The async API
 > was introduced as a beta in PyMongo 4.9 and became stable in
-> [PyMongo 4.13](https://pymongo.readthedocs.io/en/stable/changelog.html#changes-in-version-4-13-0-2025-05-14).
+> PyMongo 4.13.
 > Choose a supported PyMongo release, 4.13 or later, for the stable async API
 > and check its Python runtime requirements. This describes upstream API
-> maturity, not an Azure DocumentDB-tested driver-version matrix.
-> [Motor was deprecated on May 14, 2026](https://motor.readthedocs.io/en/stable/),
-> with critical bug fixes available until May 14, 2027. Migrate existing Motor
-> applications using the [PyMongo Async migration guide](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/).
+> maturity, not a tested driver-version matrix for Azure DocumentDB (with MongoDB compatibility).
+> Motor was deprecated on May 14, 2026, with critical bug fixes available until May 14, 2027.
+> Migrate existing Motor applications to PyMongo's native `AsyncMongoClient`.
+> The [Azure DocumentDB Beanie quickstart](https://learn.microsoft.com/azure/documentdb/quickstart-python-beanie)
+> demonstrates `AsyncMongoClient` use; it does not establish these upstream
+> release or deprecation dates.
 
 **Connection accounting (MongoDB Node.js driver):** Each `MongoClient` has a
 pool per server in the discovered topology and opens up to two monitoring
@@ -79,8 +83,9 @@ For a three-node MongoDB replica set with `maxPoolSize=100` and primary-only
 application reads, the upstream example has at most 106 sockets, versus 306 when
 all three application pools grow. These are upstream topology illustrations,
 not Azure DocumentDB connection quotas. Other languages require their own
-driver-specific accounting. See
-[Node.js connection pool accounting](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/#maxpoolsize).
+driver-specific accounting. These upstream accounting details are not covered by
+the Azure connection references below; verify them against the application's
+resolved driver and observed connections before using the estimate.
 
 ## Azure DocumentDB Connection Specifics
 
@@ -195,9 +200,10 @@ version with `npm ls mongodb`. The upstream driver fixed cleanup during
 inactivity with `minPoolSize=0` in 6.18.0. Use a project-supported release that
 includes this fix if inactive-period cleanup is required; don't silently upgrade
 or downgrade an existing application. Record the exact resolved version and
-lockfile, then verify idle cleanup on the target runtime. See
-[Node.js idle connection cleanup](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/#minpoolsize).
+lockfile, then verify idle cleanup on the target runtime.
 This is an upstream driver requirement, not an Azure-certified version matrix.
+The Azure connection references below do not document this version-specific
+fix; validate the inactive-period behavior with the resolved driver.
 
 ```javascript
 // Azure Functions — initialize outside handler

@@ -1,5 +1,7 @@
 # Changelog
 
+- Reconcile skill provenance and bounded discovery guidance with current main; preserve connection tuning, API validation and framework/full-text guidance.
+
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.

@@ -6,6 +6,8 @@ license: MIT
 
 # Local Deployment & Developer Workflow — Azure DocumentDB
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Image choices:
 
 - **Gateway** (`ghcr.io/documentdb/documentdb/documentdb-local:latest`) — MongoDB wire protocol on port **10260**. Use this for app development.

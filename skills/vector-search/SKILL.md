@@ -6,6 +6,8 @@ license: MIT
 
 # Vector Search — Azure DocumentDB (`cosmosSearch`)
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 Azure DocumentDB's native vector index type is `cosmosSearch`. Pick the sub-type by scale:
 
 | Index sub-type | Scale sweet spot | Tier |

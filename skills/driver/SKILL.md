@@ -6,6 +6,8 @@ license: MIT
 
 # Driver Best Practices — Azure DocumentDB (with MongoDB compatibility)
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 For developers building or reviewing applications that use Azure DocumentDB, this skill covers two application-code changes: reuse one MongoDB client per process, and reject invalid request values before database I/O. The references illustrate these changes in JavaScript, with Express examples; they are not language-specific recipes for Python, Java, Go, or .NET.
 
 Start with [client reuse](driver-singleton-client.md) for client lifecycle changes, or [API input validation](driver-validate-api-inputs.md) for identifiers, counts, timestamps, and safe client-error responses. After applying the relevant rule, your application should share its client rather than recreate it per request, or validate supplied values before invoking a database write. For in-depth pool-size / timeout / retry tuning, see the `documentdb-connection` skill.

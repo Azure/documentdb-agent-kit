@@ -12,6 +12,8 @@ allowed-tools: mcp__documentdb__*
 
 # DocumentDB Query Optimizer
 
+Part of Azure/documentdb-agent-kit: https://github.com/Azure/documentdb-agent-kit.
+
 ## When This Skill Is Invoked
 
 Invoke **only** when the user wants:
