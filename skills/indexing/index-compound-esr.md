@@ -81,6 +81,6 @@ db.orders.find({ customerId: "c1", status: "open" }).sort({ createdAt: -1 });
 
 ## References
 
-- [MongoDB ESR rule](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/)
-- [MongoDB compound indexes](https://www.mongodb.com/docs/manual/core/index-compound/)
+- [Applying ESR to avoid an in-memory sort](https://learn.microsoft.com/azure/documentdb/how-to-read-explain-output#in-memory-sort)
+- [Compound indexes](https://learn.microsoft.com/azure/documentdb/indexing#compound-indexes)
 - Companion: [query-optimizer/references/core-indexing-principles.md](../query-optimizer/references/core-indexing-principles.md)

@@ -67,5 +67,5 @@ Serverless (Azure Functions, Lambda): cache the client on the global/module scop
 
 ## References
 
-- [MongoDB Node driver — connection management](https://www.mongodb.com/docs/drivers/node/current/fundamentals/connection/)
+- [Reuse client instances in Azure Functions](https://learn.microsoft.com/azure/azure-functions/manage-connections#reuse-client-instances) — general client-reuse guidance; not a complete Node.js driver API reference.
 - [Azure DocumentDB retry configuration and safe application retries](https://learn.microsoft.com/azure/documentdb/tutorial-nodejs-mongoose#why-keep-retrywritesfalse) — explains the sample's `retryWrites: false`; it disables automatic retries of eligible writes, not pooling or all read retries. Application retries of operations with unknown outcomes require replay-safe design.

@@ -27,4 +27,4 @@ Automate in CI with a small harness that asserts `totalDocsExamined / nReturned 
 
 ## References
 
-- MongoDB [`explain()`](https://www.mongodb.com/docs/manual/reference/method/cursor.explain/) docs
+- [Read query `explain()` output](https://learn.microsoft.com/azure/documentdb/how-to-read-explain-output)

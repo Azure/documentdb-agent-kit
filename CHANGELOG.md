@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Documentation source policy
+
+Use verified Microsoft Learn or official DocumentDB references in place of vendor documentation citations, disclose partial coverage and missing equivalents, and check tracked text for known vendor-documentation URLs in offline CI. Protocol/package names and executable dependency downloads remain allowed.
+
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.

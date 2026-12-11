@@ -57,4 +57,4 @@ Guidelines:
 
 ## References
 
-- [MongoDB hashed indexes](https://www.mongodb.com/docs/manual/core/index-hashed/)
+- [How shard-key hashes map to logical shards](https://learn.microsoft.com/azure/documentdb/partitioning#logical-shards)

@@ -50,6 +50,9 @@ jobs:
         # These scenarios do not require a live container or credentials.
         run: python -m pytest -ra scenarios/token-accounting scenarios/evals-config scenarios/portable-cli scenarios/api-guidance
 
+      - name: Check documentation sources
+        run: python -m unittest discover -s testing/scenarios/first-party-doc-links/tests -v
+
   windows:
     name: Windows portable CLI contracts
     runs-on: windows-latest
