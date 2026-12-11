@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB compatibility)** — the managed Azure service built on the open-source [DocumentDB](https://github.com/microsoft/documentdb) project. Every skill targets Azure DocumentDB specifically; rules call out DocumentDB features that differ from community MongoDB (`cosmosSearch` vector indexes, `createSearchIndexes` full-text search, cluster M-tiers, Entra RBAC, CMK, etc.).
+This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB compatibility)** — the managed Azure service built on the open-source [DocumentDB](https://github.com/documentdb/documentdb) project. Every skill targets this managed service; rules call out DocumentDB features that differ from community MongoDB (`cosmosSearch` vector indexes, `createSearchIndexes` full-text search, cluster M-tiers, Entra RBAC, CMK, etc.).
 
 > **Status: Public Preview.** This kit and its upstream MCP server are
 > pre-GA; rule contents, skill shapes, installer behavior, and the MCP
@@ -9,6 +9,14 @@ This repository is an **Agent Skills** pack for **Azure DocumentDB (with MongoDB
 > When acting on the kit, agents should call out this status to the user
 > if they're about to commit kit-installed configs into anything that
 > looks production-shaped.
+
+## Product naming and capacity
+
+Azure DocumentDB (with MongoDB compatibility) is the managed Azure service formerly named **vCore-based Azure Cosmos DB for MongoDB**. It is distinct from **Azure Cosmos DB for MongoDB (RU)**, **Amazon DocumentDB** (AWS), and the original **Azure DocumentDB (2014–2017)** service that became Azure Cosmos DB. The current open-source **DocumentDB** engine linked above is the underlying project, not the managed Azure service. See [naming and history](https://learn.microsoft.com/azure/documentdb/overview#naming-and-history).
+
+In new or updated guidance, use **Azure DocumentDB (with MongoDB compatibility)** for the current managed service. Keep the historical service name and the open-source engine name distinct.
+
+The managed service uses **compute (cluster tier: vCores and memory) plus provisioned storage**, scaled independently, with **no request units (RUs)**. See [Azure DocumentDB (with MongoDB compatibility) pricing explained](https://learn.microsoft.com/azure/documentdb/pricing-explained).
 
 ## How agents should use this kit
 
@@ -38,6 +46,13 @@ Tools available on this route: `document-bloat-advisor`, `index-redundancy-finde
 
 ### Route B — Text skills (default): skill routing (do this first)
 
+**Author-only exception:** When the user asks only for Azure DocumentDB (with MongoDB compatibility) IaC,
+placeholder files, or an offline deployment plan, route directly to
+[`documentdb-azure-deployment`](skills/azure-deployment/SKILL.md#choose-mode-before-step-0)
+and choose author-only before any preflight. If `find-skills` is absent, bypass
+it without an installation prompt. This exception does not change the helper
+installation policy for other requests.
+
 This kit ships **17+ skills**, which is too many to reliably pick from a flat table. Agents should route in this order:
 
 1. **Prefer the `find-skills` helper if installed.** Check for `~/.agents/skills/find-skills/` (or the equivalent symlinked location for the current agent). If present, call `find-skills` with the user's task to get the right DocumentDB skill, then open that skill's `SKILL.md`. **Do not** scan the table below in this case.
@@ -60,7 +75,7 @@ These skills each describe a feature area and link to short rule files with inco
 | `documentdb-data-modeling` | `skills/data-modeling/` | Designing schemas, embed vs reference, 16 MB limit, denormalization, schema versioning |
 | `documentdb-query-optimization` | `skills/query-optimization/` | Writing queries that use indexes; reading `explain("executionStats")` |
 | `documentdb-indexing` | `skills/indexing/` | Choosing the right index type (single / compound / multikey / wildcard / hashed / 2dsphere / TTL); ESR ordering; query-pattern → index-shape cookbook; safe index lifecycle (`hideIndex` → `dropIndex`) |
-| `documentdb-driver` | `skills/driver/` | Singleton `MongoClient`, connection reuse fundamentals |
+| `documentdb-driver` | `skills/driver/` | Singleton `MongoClient`, connection reuse, strict API inputs before database queries/writes |
 | `documentdb-vector-search` | `skills/vector-search/` | `cosmosSearch` with DiskANN / HNSW / IVF, PQ, fp16, cosine normalization |
 | `documentdb-full-text-search` | `skills/full-text-search/` | `$search` with `createSearchIndexes`, custom analyzers (edgeGram, pathHierarchy), fuzzy / phrase / prefix, multi-field indexes, BM25 + vector hybrid |
 | `documentdb-high-availability` | `skills/high-availability/` | HA, cross-region replica, 99.99% / 99.995% SLAs |
@@ -75,10 +90,11 @@ These skills walk the user (or another agent) through a task end-to-end.
 | Skill | Folder | When to use |
 |---|---|---|
 | `documentdb-mcp-setup` | `skills/mcp-setup/` | Installing / configuring the DocumentDB MCP server in an agentic client (Claude Code, Claude Desktop, Cursor, Copilot CLI, Gemini CLI, VS Code); defining `CONNECTION_PROFILES` |
-| `documentdb-azure-deployment` | `skills/azure-deployment/` | Provisioning an Azure DocumentDB cluster (`Microsoft.DocumentDB/mongoClusters`) via Bicep, Azure CLI, Terraform, or portal; firewall rules; connection string retrieval |
+| `documentdb-azure-deployment` | `skills/azure-deployment/` | Choose mode first: write infrastructure files for Azure DocumentDB (with MongoDB compatibility) without preflight or cloud calls, or deploy a cluster (`Microsoft.DocumentDB/mongoClusters`) only when explicitly requested. Deployment covers Bicep, Azure CLI, Terraform, or portal, including firewall rules and connection string retrieval. |
 | `documentdb-natural-language-querying` | `skills/natural-language-querying/` | "How do I query…", "filter / group / aggregate…", SQL → MQL translation (read-only queries only) |
 | `documentdb-query-optimizer` | `skills/query-optimizer/` | "Why is this slow?", index review, `explain()`-driven tuning; loads `references/core-indexing-principles.md` |
 | `documentdb-connection` | `skills/connection/` | Pool-size / timeout / retry tuning for serverless, OLTP, OLAP, or bursty workloads |
+| `documentdb-framework-integrations` | [`skills/framework-integrations/`](skills/framework-integrations/SKILL.md) | Explicit LangChain (Python or JS/TS) / LlamaIndex (Python or TS) integration requests for managed Azure DocumentDB (with MongoDB compatibility); official documentation routing only |
 
 ## Routing hints for agents
 
@@ -91,11 +107,13 @@ to a diagnostic script instead.)
 - **Application authoring with separately authorized, relevant live verification on a confirmed target** → [permission-aware MCP verification](skills/mcp-setup/authoring-verification.md); otherwise continue static authoring with zero MCP calls.
 - **"Which index type should I use / design this index"** → `documentdb-indexing`
 - **Designing a schema / data model** → `documentdb-data-modeling`
-- **Adding vector search to a RAG app** → `documentdb-vector-search`
+- **Explicit LangChain / LlamaIndex integration request** → `documentdb-framework-integrations` (preserve the named framework/language; managed Azure DocumentDB (with MongoDB compatibility) documentation routes, not setup or runtime verification)
+- **Adding vector search to a RAG app** → `documentdb-vector-search` (for a named LangChain / LlamaIndex integration, select its framework route first)
 - **Adding keyword / BM25 search** → `documentdb-full-text-search`
 - **Configuring `MongoClient` / connection string** → `documentdb-connection` (pool tuning) or `documentdb-driver` (basic patterns)
+- **Validating a database-backed API request before a query or write** → `documentdb-driver`
 - **Setting up the DocumentDB MCP server** → `documentdb-mcp-setup`
-- **Provisioning / deploying an Azure DocumentDB cluster (Bicep / CLI / Terraform)** → `documentdb-azure-deployment`
+- **Provisioning / deploying an Azure DocumentDB (with MongoDB compatibility) cluster (Bicep / CLI / Terraform)** → `documentdb-azure-deployment`
 - **Running DocumentDB locally** → `documentdb-local-deployment`
 - **HA / DR / SLA questions** → `documentdb-high-availability`
 - **TLS / RBAC / encryption / networking** → `documentdb-security`
