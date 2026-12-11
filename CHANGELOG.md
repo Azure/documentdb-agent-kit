@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Replay-safe change-stream checkpoints
+
+Add a serial Node.js consumer example that checkpoints the complete event token
+after a durable, replay-safe receipt. Offline snippet contracts exercise restart,
+unknown write outcomes, missing checkpoints, and failure/cleanup boundaries;
+these checks do not certify service retention or failover.
+
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.
