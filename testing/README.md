@@ -60,6 +60,16 @@ Each scenario directory contains:
 | `conftest.py` | Builds the scenario's `seeded_db` fixture (one line) |
 | `tests/test_*.py` | Asserts the kit script's findings match the contract |
 
+## API guidance snippet contracts (no infrastructure)
+
+`scenarios/api-guidance/test-snippets.cjs` extracts and executes the marked JavaScript examples in the driver input-validation rule. Run with Node.js 22+:
+
+```bash
+node --test testing/scenarios/api-guidance/test-snippets.cjs
+```
+
+These contracts need no package install, database, network, credentials or model calls. They check that invalid input never reaches the write callback and that parser errors return safe HTTP responses. They do not run a real HTTP server or measure whether a coding agent follows the guidance. They run in the infrastructure-free CI job, separately from the pytest database suite and paid skill-efficacy evaluations.
+
 ## Prerequisites
 
 - A running DocumentDB local container (default name `documentdb-local`,
