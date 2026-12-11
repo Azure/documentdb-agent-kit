@@ -37,7 +37,7 @@ resource cpuAlert 'Microsoft.Insights/metricAlerts@...' = {
     scopes: [ ddb.id ]
     criteria: {
       allOf: [ {
-        metricName: 'cpu_percent'
+        metricName: 'CpuPercent'
         operator: 'GreaterThan'
         threshold: 75
         timeAggregation: 'Average'
@@ -54,4 +54,4 @@ Pair metric alerts with the slow-query log workflow (`monitoring-slow-query-log`
 
 ## References
 
-- [Monitor Azure DocumentDB](https://learn.microsoft.com/azure/documentdb/)
+- [Azure Monitor supported metrics for Microsoft.DocumentDB/mongoClusters](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/microsoft-documentdb-mongoclusters-metrics#category-saturation) — `CpuPercent` is the REST API name for CPU percent.
