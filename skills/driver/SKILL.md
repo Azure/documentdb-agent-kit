@@ -14,3 +14,10 @@ Start with [client reuse](driver-singleton-client.md) for client lifecycle chang
 
 - [driver-singleton-client](driver-singleton-client.md) — Reuse `MongoClient` as a process-wide singleton; never create a new client per request.
 - [driver-validate-api-inputs](driver-validate-api-inputs.md) — Reject invalid identifiers, counts and dates before database I/O; default only omitted fields and preserve safe parser 4xx responses.
+
+## Optional live verification
+
+For separately authorized, relevant live checks on a confirmed target, follow
+[permission-aware MCP verification](../mcp-setup/authoring-verification.md).
+Author-only/offline work makes zero MCP calls; a denial is not permission to
+switch tools or profiles.
