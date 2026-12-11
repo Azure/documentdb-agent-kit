@@ -7,11 +7,35 @@
   the documented examples to check lifecycle ordering, failure handling, and
   bounded script exit; they do not prove managed-service enforcement or efficacy.
 
+## Unreleased — Verifiable connection tuning
+
+Clarify the connection skill's tuning scope and illustrative scenario values.
+Add secret-safe CLI discovery and connection verification, explicit endpoint and
+read-target selection, Node.js pool accounting and idle-cleanup prerequisites,
+and evidence-based retry and replica-consistency caveats.
+
+## Unreleased — Money and UTC event-time modeling
+
+Add two data-modeling rules: `model-monetary-values` (store money as Decimal128 built from a decimal string, or as `long` integer minor units, always with a currency) and `model-dates-bson-utc` (store event times as UTC BSON dates and query them with half-open `$gte`/`$lt` ranges). The `data-modeling-bson` tests run the rules' Python examples through PyMongo's BSON codec without a database, and `testing/requirements.txt` pins `pymongo` for them.
+
+## Unreleased — API input validation
+
+Add a driver rule for rejecting invalid identifiers, counts, and dates before database I/O and returning safe HTTP errors for malformed or oversized JSON. Tests run the documented JavaScript examples without a database.
+
 ## 2026-12-03 - Review skills-data-modeling
 
 Update these files for the listed review findings; shared files and dependent fixes are deferred:
 
 - `skills/data-modeling/model-schema-versioning.md`
+
+## 2026-12-02 — Route named framework integrations to official documentation
+
+Added a standalone documentation-routing skill for LangChain Python / JS / TS
+and LlamaIndex Python / TS on managed Azure DocumentDB (with MongoDB compatibility). The routes preserve the
+requested framework and language, identify the documented packages/classes,
+and disclose the Python-guide / TypeScript-reference mismatch. Catalog links
+and infrastructure-free static contracts guard documentation integrity only;
+no package installation, runtime support, or agent-efficacy claim is added.
 
 ## 2026-11-12 — Keep local examples working on DocumentDB 1.2
 
