@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — CPU alert metric name
+
+Correct the monitoring alert sketch to use `CpuPercent` and cite the Azure Monitor
+supported-metrics reference. Keep the sketch and suggested thresholds unchanged;
+add offline regression checks for the identifier, reference, and sketch boundaries.
+
 ## Unreleased — Verifiable connection tuning
 
 Clarify the connection skill's tuning scope and illustrative scenario values.
