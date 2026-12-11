@@ -58,13 +58,15 @@ exceeding `maxIdleTimeMS`.
 > **Python async note:** For new async Python code, use PyMongo's native
 > `AsyncMongoClient` (`from pymongo import AsyncMongoClient`). The async API
 > was introduced as a beta in PyMongo 4.9 and became stable in
-> [PyMongo 4.13](https://pymongo.readthedocs.io/en/stable/changelog.html#changes-in-version-4-13-0-2025-05-14).
+> PyMongo 4.13.
 > Choose a supported PyMongo release, 4.13 or later, for the stable async API
 > and check its Python runtime requirements. This describes upstream API
-> maturity, not an Azure DocumentDB-tested driver-version matrix.
-> [Motor was deprecated on May 14, 2026](https://motor.readthedocs.io/en/stable/),
-> with critical bug fixes available until May 14, 2027. Migrate existing Motor
-> applications using the [PyMongo Async migration guide](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/).
+> maturity, not a tested driver-version matrix for Azure DocumentDB (with MongoDB compatibility).
+> Motor was deprecated on May 14, 2026, with critical bug fixes available until May 14, 2027.
+> Migrate existing Motor applications to PyMongo's native `AsyncMongoClient`.
+> The [Azure DocumentDB Beanie quickstart](https://learn.microsoft.com/azure/documentdb/quickstart-python-beanie)
+> demonstrates `AsyncMongoClient` use; it does not establish these upstream
+> release or deprecation dates.
 
 **Connection accounting (MongoDB Node.js driver):** Each `MongoClient` has a
 pool per server in the discovered topology and opens up to two monitoring
@@ -79,8 +81,9 @@ For a three-node MongoDB replica set with `maxPoolSize=100` and primary-only
 application reads, the upstream example has at most 106 sockets, versus 306 when
 all three application pools grow. These are upstream topology illustrations,
 not Azure DocumentDB connection quotas. Other languages require their own
-driver-specific accounting. See
-[Node.js connection pool accounting](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/#maxpoolsize).
+driver-specific accounting. These upstream accounting details are not covered by
+the Azure connection references below; verify them against the application's
+resolved driver and observed connections before using the estimate.
 
 ## Azure DocumentDB Connection Specifics
 
@@ -101,10 +104,32 @@ credentials in memory; never encode the entire URI.
 mongodb+srv://<username>:<password>@<cluster-name>.mongocluster.cosmos.azure.com/?tls=true&authMechanism=SCRAM-SHA-256&retryWrites=false
 ```
 
+### Select a Service-Returned URI
+
+Obtain the connection string from the cluster's **Connection strings** page or
+[deployment retrieval guidance](../azure-deployment/SKILL.md#step-8--retrieve-the-connection-string).
+Choose the intended endpoint and authentication mode before configuring a client
+(see [endpoint behavior](https://learn.microsoft.com/azure/documentdb/how-to-cluster-replica#use-connection-strings)):
+
+- Select the returned entry by its exact `name`, not its array position. `Self`
+  targets the individual cluster; `GlobalReadWrite` points to the primary endpoint,
+  which accepts both reads and writes. Both endpoint forms are valid, including `.global.`.
+  This does not promise uninterrupted connections during failover.
+- Require exactly one matching entry for the intended endpoint/authentication
+  mode. If it is missing or duplicated, stop and ask; do not fall back to the
+  first entry, another auth mode, or a synthesized hostname. Inspect the returned
+  metadata and the portal's authentication section rather than guessing from
+  the host suffix.
+- Preserve the returned URI's TLS and retry settings; these examples keep
+  `retrywrites=false`. A successful connection does not establish safe
+  application-level replay of an ambiguous write. Pool/timeout tuning below
+  still depends on the workload.
+
 ### TLS Is Required
 
 Azure DocumentDB **always requires TLS**. Ensure:
 - `tls=true` in the connection string
+- Keep certificate and hostname verification enabled; do not bypass validation
 - If using self-signed certificates in development, configure the CA
   certificate path in the driver
 
@@ -115,7 +140,19 @@ SCRAM example uses native authentication.
 
 ### Authentication
 
-- Default mechanism: `SCRAM-SHA-256`
+- **Native authentication (`SCRAM-SHA-256`):** returned templates can contain
+  username/password placeholders. Resolve them at run time using an approved
+  local secret source (for example, an environment variable or Key Vault).
+  Percent-encode username and password components locally before inserting
+  them into the URI; do not encode the whole URI or double-encode credentials.
+- **Microsoft Entra ID (`MONGODB-OIDC`):** use the URI returned for Entra and
+  the [documented driver OIDC options](https://learn.microsoft.com/azure/documentdb/how-to-connect-role-based-access-control#connect-using-microsoft-entra-id-in-code)
+  for the intended identity. Do not pass a SCRAM password-placeholder URI
+  unchanged to an OIDC client or substitute a token for that password.
+- Never print completed URIs, passwords, or tokens to stdout, shell traces,
+  logs, or chat; do not save completed URIs in files or commit them. Redact
+  diagnostic output and handle retrieval through the approved secret workflow.
+
 - Use an existing, authorized Azure CLI session with the `documentdb` extension
   already available. If either prerequisite is missing, stop and request an
   authorized CLI environment; don't initiate interactive sign-in or extension
@@ -195,9 +232,10 @@ version with `npm ls mongodb`. The upstream driver fixed cleanup during
 inactivity with `minPoolSize=0` in 6.18.0. Use a project-supported release that
 includes this fix if inactive-period cleanup is required; don't silently upgrade
 or downgrade an existing application. Record the exact resolved version and
-lockfile, then verify idle cleanup on the target runtime. See
-[Node.js idle connection cleanup](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/#minpoolsize).
+lockfile, then verify idle cleanup on the target runtime.
 This is an upstream driver requirement, not an Azure-certified version matrix.
+The Azure connection references below do not document this version-specific
+fix; validate the inactive-period behavior with the resolved driver.
 
 ```javascript
 // Azure Functions — initialize outside handler

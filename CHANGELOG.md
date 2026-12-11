@@ -7,6 +7,13 @@ Add secret-safe CLI discovery and connection verification, explicit endpoint and
 read-target selection, Node.js pool accounting and idle-cleanup prerequisites,
 and evidence-based retry and replica-consistency caveats.
 
+## Unreleased — Unambiguous connection-string selection
+
+Require exactly one service-returned endpoint/authentication match, keep native
+credentials separate from Entra OIDC, and cross-link deployment retrieval with
+connection guidance. Preserve connection tuning, diagnostics and secret-safe
+verification; offline contracts are not live service or authentication proof.
+
 ## Unreleased — Money and UTC event-time modeling
 
 Add two data-modeling rules: `model-monetary-values` (store money as Decimal128 built from a decimal string, or as `long` integer minor units, always with a currency) and `model-dates-bson-utc` (store event times as UTC BSON dates and query them with half-open `$gte`/`$lt` ranges). The `data-modeling-bson` tests run the rules' Python examples through PyMongo's BSON codec without a database, and `testing/requirements.txt` pins `pymongo` for them.
