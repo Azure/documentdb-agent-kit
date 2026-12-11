@@ -21,6 +21,15 @@ Update these files for the listed review findings; shared files and dependent fi
 
 - `skills/data-modeling/model-schema-versioning.md`
 
+## 2026-12-02 — Route named framework integrations to official documentation
+
+Added a standalone documentation-routing skill for LangChain Python / JS / TS
+and LlamaIndex Python / TS on managed Azure DocumentDB (with MongoDB compatibility). The routes preserve the
+requested framework and language, identify the documented packages/classes,
+and disclose the Python-guide / TypeScript-reference mismatch. Catalog links
+and infrastructure-free static contracts guard documentation integrity only;
+no package installation, runtime support, or agent-efficacy claim is added.
+
 ## 2026-11-12 — Keep local examples working on DocumentDB 1.2
 
 The 1.2 `documentdb-local` image refuses to start without a password. The
