@@ -1,6 +1,6 @@
 ---
 name: documentdb-local-deployment
-description: Best practices for running Azure DocumentDB locally for development — choosing the Gateway Docker image (MongoDB on 10260, PostgreSQL on 9712), docker-compose setup, connection config (port 10260, TLS, SCRAM-SHA-256), env-driven configuration, sample-data management (`SKIP_INIT_DATA` / `INIT_DATA_PATH`), port bindings, and dev/prod parity via versioned seed and schema scripts. Use when setting up a new local dev environment, writing sample apps, building integration tests, or diagnosing local connection problems.
+description: Best practices for local DocumentDB development — choosing the Gateway image, Compose, explicit setup intent, readiness, local TLS and credentials, opt-in sample data (INIT_DATA / INIT_DATA_PATH), volume lifecycle, and target-specific compatibility with Azure DocumentDB (with MongoDB compatibility). Use when planning a local environment, authoring samples or integration tests, or diagnosing local connections; offline authoring does not require a running container.
 license: MIT
 ---
 
@@ -8,15 +8,29 @@ license: MIT
 
 Image choices:
 
-- **Gateway** (`ghcr.io/documentdb/documentdb/documentdb-local:latest`) — MongoDB wire protocol on port **10260**. Use this for app development.
-- **PostgreSQL** — the same Gateway image also serves raw PostgreSQL on port **9712**. Use it only for direct SQL inspection. (The MCR psql-only `documentdb-oss` image has no 1.0 build yet.)
+- **Gateway** (`ghcr.io/documentdb/documentdb/documentdb-local:pg17-1.2.0`) — MongoDB wire protocol on container port **10260**. Use this for local DocumentDB app development, not the **Cosmos DB Emulator** or stock **MongoDB** as a substitute.
+- **PostgreSQL** — the Gateway image also runs PostgreSQL on **9712**. Direct SQL inspection requires additional configuration; expose it only when needed (see the official local guide).
+
+## Before setup
+
+For offline authoring, continue without Docker or a database. Docker being installed
+is not permission to start a container. Run setup, probes, seed scripts, or cleanup
+only after an explicit user request or choice covering that action and target.
+Confirm the owned project/container and data volume before changing anything.
+
+Use the [official local quick start](https://documentdb.io/docs/documentdb-local/)
+for installation and startup, with the safeguards in the rules below. Choose
+credentials, bind to loopback, and wait for readiness before an authorized test.
+A host mapping such as `127.0.0.1:27017:10260` still targets the Gateway;
+**ports do not identify products**. Local success does not certify managed Azure
+DocumentDB feature availability or production compatibility.
 
 ## Rules
 
-- [local-choose-deployment-method](local-choose-deployment-method.md) — Pick the simplest local option (Gateway, Compose, or source) that matches the interface your app actually uses.
-- [local-docker-compose-setup](local-docker-compose-setup.md) — Reproducible local stack via `docker-compose.yml`: pinned images, `host.docker.internal`, `restart: unless-stopped`.
-- [local-connection-config](local-connection-config.md) — Connect on port 10260 with `--tls`, `--tlsAllowInvalidCertificates`, and SCRAM-SHA-256 for the self-signed local cert.
-- [local-env-driven-config](local-env-driven-config.md) — Drive connection URI and TLS relaxation from env vars; never default `tlsAllowInvalidCertificates=true` in code.
-- [local-sample-data-management](local-sample-data-management.md) — Use `SKIP_INIT_DATA` + `INIT_DATA_PATH` with vetted seed scripts; don't ship the built-in `sampledb` beyond local demos.
-- [local-ports-and-bindings](local-ports-and-bindings.md) — Bind published ports to `127.0.0.1` and expose only what you use (10260 for Mongo, 9712 for psql).
-- [local-prod-parity](local-prod-parity.md) — Same connection abstraction and versioned index/seed scripts across local and Azure DocumentDB; integration-test against the real container.
+- [local-choose-deployment-method](local-choose-deployment-method.md) — Choose the interface and target before setup; prefer the official quick start.
+- [local-docker-compose-setup](local-docker-compose-setup.md) — Pinned image, guarded credentials, loopback binding, readiness and owned-resource lifecycle.
+- [local-connection-config](local-connection-config.md) — TLS modes, prompted credentials, and local-only self-signed certificate handling.
+- [local-env-driven-config](local-env-driven-config.md) — Environment-driven configuration; never enable certificate bypass for a managed target.
+- [local-sample-data-management](local-sample-data-management.md) — Opt-in StoreData, custom initialization and one-shot per-volume markers.
+- [local-ports-and-bindings](local-ports-and-bindings.md) — Publish only needed ports on loopback.
+- [local-prod-parity](local-prod-parity.md) — Versioned definitions and target-specific verification, not universal local/managed parity.

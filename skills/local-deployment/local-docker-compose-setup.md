@@ -4,70 +4,85 @@
 
 ## Why it matters
 
-Running DocumentDB and the app under a single `docker compose up` makes local setup reproducible across machines, gives a clean teardown (`docker compose down`), and ensures every developer hits the same database version. Ad-hoc `docker run` chains drift quickly and make onboarding painful.
-
-Key things to get right in Compose:
-- Pin the image (or at minimum use `:latest` consciously, knowing it will drift).
-- Expose port **10260** (Gateway/Mongo wire protocol). Only expose **9712** (psql) if the app actually needs raw SQL.
-- Use `restart: unless-stopped` so the DB survives reboots but still honours explicit `down`.
-- Add `extra_hosts: ["host.docker.internal:host-gateway"]` on the app service so containers on Linux can reach the host consistently.
-- `depends_on` does **not** wait for DocumentDB to be *ready*, only started — add a driver-level retry or a wait-for-port helper.
+Compose records a local stack's configuration; it is not permission to start it,
+proof of readiness, or a guarantee of clean data. Prefer the
+[official local quick start](https://documentdb.io/docs/documentdb-local/) for the
+full setup procedure rather than maintaining another startup script here.
 
 ## Incorrect
 
-Ad-hoc startup with unpinned flags scattered across a README:
-
-```bash
-# Different in every developer's terminal history
-docker run -p 10260:10260 -e USERNAME=u -e PASSWORD=p ghcr.io/documentdb/documentdb/documentdb-local:latest
-npm start
-# …where's the password? which image version? how do I stop it?
-```
+Using `latest`, publishing all host interfaces, embedding a password, or treating
+`depends_on`, `docker ps` reporting **Up**, or an open TCP port as readiness.
+Automatically restarting a failed init repeatedly can obscure the initial failure.
 
 ## Correct
 
-Commit a `docker-compose.yml` to the repo:
+After explicit setup consent, adapt this **DB-only configuration**, not an automatic
+launcher. Choose a distinct owned Compose project and confirm its resource names do
+not collide with existing work. Set both credential variables privately in your
+shell or an untracked, access-restricted local env file; never commit the values.
 
 ```yaml
 services:
   documentdb:
-    image: ghcr.io/documentdb/documentdb/documentdb-local:latest
-    pull_policy: always
+    image: ghcr.io/documentdb/documentdb/documentdb-local:pg17-1.2.0
     ports:
-      - "10260:10260"
+      - "127.0.0.1:10260:10260"
     environment:
-      - USERNAME=docdbuser
-      - PASSWORD=${DOCUMENTDB_PASSWORD:?DOCUMENTDB_PASSWORD is required}
-    restart: unless-stopped
+      USERNAME: ${DOCUMENTDB_USERNAME:?DOCUMENTDB_USERNAME is required}
+      PASSWORD: ${DOCUMENTDB_PASSWORD:?DOCUMENTDB_PASSWORD is required}
+      INIT_DATA: "false"
+      DOCUMENTDB_USAGE_TELEMETRY: "false"
+    volumes:
+      - documentdb-data:/data
+    restart: "no"
 
-  app:
-    build: .
-    ports:
-      - "3000:3000"
-    env_file:
-      - .env
-    depends_on:
-      - documentdb
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: unless-stopped
+volumes:
+  documentdb-data:
 ```
 
-Start / stop:
+This uses a project-scoped named volume, without a global `name:` or fixed
+`container_name`. Record the resolved container ID and volume name after authorized
+creation; project names alone do not prove ownership. Docker inspect and resolved
+Compose config can expose passwords even when provided through environment
+variables. Do not publish their full output.
 
-```bash
-docker compose up -d
-docker compose logs -f documentdb
-docker compose down
-```
+From the host, use `localhost:10260`; another container in the same Compose network
+uses `documentdb:10260`. No host gateway alias is needed for service-to-service
+traffic. Add an app service only when the sample needs it. Plain `depends_on`
+orders startup but does not wait for database readiness.
 
-Connection strings:
-- From the **host machine** → `localhost:10260`
-- From **another container** in the same compose network → `documentdb:10260` (service name) or `host.docker.internal:10260`
+### Readiness before an authorized test
 
-For DB-only samples, omit the `app` service and include only `documentdb`.
+Use a finite deadline (for example, 120 seconds as a local test budget, **not a
+startup guarantee**). Inspect only the owned container's state and health; stop on
+**exited**, **dead**, or **unhealthy**, and report a timeout if the deadline expires.
+Do not poll forever or accept **Up** / an open port as success.
+
+The image's health check reports **healthy** when DocumentDB accepts connections.
+The `=== DocumentDB is ready ===` banner is emitted after gateway startup and
+requested data initialization finish. Check logs for the **current startup** as
+well as current state/health; an old banner does not prove a restarted container
+is ready. Use a non-following log read, not `logs -f` as a terminating wait.
+Only run a scoped authenticated check when separately authorized; container health
+is not proof of correct application credentials, indexes, or query behavior.
+
+### Data and cleanup
+
+The image writes to `/data`. Without an explicit mount, Docker creates an anonymous
+volume; recreating the container does not automatically reattach that old volume.
+This configuration retains its named volume across container recreation.
+**Removing a container is not deleting its data volume.** Initialization is
+one-shot per volume; see [sample data](local-sample-data-management.md).
+
+Cleanup requires explicit consent for the **exact owned target** and, separately,
+any data deletion. Preserve pre-existing/shared containers and volumes. Do not use
+broad prune, blanket volume removal, or removal by a generic container name as a
+reset recipe. For a fresh test, prefer a new owned volume while retaining the old
+one until the user chooses its disposition. No teardown command is run or implied
+by reading this rule.
 
 ## References
 
-- [Docker Compose reference](https://docs.docker.com/compose/)
-- [DocumentDB local image on GHCR](https://github.com/microsoft/documentdb)
+- [DocumentDB Local](https://documentdb.io/docs/documentdb-local/)
+- [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/)
