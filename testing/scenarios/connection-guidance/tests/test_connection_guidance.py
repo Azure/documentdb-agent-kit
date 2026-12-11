@@ -81,7 +81,7 @@ def contract_errors(connection, deployment):
                if re.search(pattern, sample_paragraph, flags=re.IGNORECASE)]
     # Independently guard the executable examples: keeping a prose mention of
     # false must not mask a deleted option or a false-to-true code regression.
-    for label, text, expected in (("connection", connection, 3), ("deployment", retrieval, 1)):
+    for label, text, expected in (("connection", connection, 4), ("deployment", retrieval, 1)):
         settings = re.findall(r"\bretrywrites\s*[:=]\s*(true|false)\b",
                               "\n".join(fenced_examples(text)), flags=re.IGNORECASE)
         if settings != ["false"] * expected:
@@ -136,7 +136,7 @@ class TestConnectionGuidance(unittest.TestCase):
                             connection, deployment = ((changed, self.deployment) if label == "connection"
                                                       else (self.connection, changed))
                             self.assertTrue(contract_errors(connection, deployment))
-            self.assertEqual(count, 3 if label == "connection" else 1)
+            self.assertEqual(count, 4 if label == "connection" else 1)
 
     def test_added_service_claims_fail_even_with_required_guidance_intact(self):
         claims = (
@@ -157,6 +157,32 @@ class TestConnectionGuidance(unittest.TestCase):
                 modified = self.connection.replace("### TLS Is Required", claim + "\n\n### TLS Is Required", 1)
                 self.assertTrue(any(error.startswith("unsupported retry claim:")
                                     for error in contract_errors(modified, self.deployment)))
+
+    def test_current_main_tuning_and_verification_survive(self):
+        # These clauses were added by the merged connection review, not by this
+        # older branch. Its reconciliation must not erase the diagnostic path.
+        for clause in (
+            "**Illustrative values, not presets:**",
+            "up to two monitoring connections per server",
+            "at most 106 sockets, versus 306",
+            "inactivity with `minPoolSize=0` in 6.18.0",
+            "Use an existing, authorized Azure CLI session",
+            "don't initiate interactive sign-in or extension installation",
+            "These management permissions do not grant database access",
+            "don't enable public access to bypass failures",
+            "don't blindly replay increments, inserts, or other non-idempotent work",
+            "Replica data is asynchronously replicated and can be stale",
+            "## Verify before and after tuning",
+            "constructing `MongoClient` alone does not prove connectivity",
+        ):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, normalize(self.connection))
+        self.assertIn('CLUSTER_JSON="$(az documentdb mongocluster show', self.connection)
+        self.assertIn('CONNECTION_STRINGS_JSON="$(az documentdb mongocluster list-connection-strings',
+                      self.connection)
+        self.assertIn("await client.db('admin').command({ connectionStatus: 1 })", self.connection)
+        self.assertIn("console.log('DOCUMENTDB_CONNECTION_OK')", self.connection)
+        self.assertIn("await client.close();", self.connection)
 
     def test_canonical_local_links_resolve(self):
         self.assertIn("### Select a Service-Returned URI", self.connection)
