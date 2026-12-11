@@ -9,14 +9,18 @@ Azure DocumentDB full-text search is driven by a **search index** created with t
 1. **Mappings** — which fields are searchable, their types, and optional per-field analyzers.
 2. **Analyzers** (optional) — custom tokenizers and token filters.
 
-Without the search index, a `$search` aggregation stage on that field/collection returns nothing useful.
+These are **mongosh examples**, not a setup script. Follow the
+[preview setup and execution boundary](SKILL.md#preview-setup-and-execution-boundary)
+first: authoring is not permission to enable a cluster, create/drop an index, or
+perform a verification read. The preview activation wait and index build are
+separate prerequisites.
 
 ## Incorrect
 
-Using the community MongoDB text-index shape, which is not the Azure DocumentDB search path:
+Using a classic text index as though it supplied the preview BM25 search index:
 
 ```javascript
-// ❌ Not the Azure DocumentDB search path
+// Supported for GA $text, but not a preview BM25 search index
 db.products.createIndex({ title: "text" });
 
 // ❌ Also wrong — the DocumentDB search engine does not consume this form
@@ -28,7 +32,7 @@ db.runCommand({
 
 ## Correct
 
-Use `createSearchIndexes` with a `definition.mappings` block. Set `dynamic: false` and enumerate the fields explicitly so index growth is predictable:
+Use `createSearchIndexes` with a `definition.mappings` block. Use static mappings: set `dynamic: false` or omit `dynamic`, and explicitly enumerate all searchable fields:
 
 ```javascript
 db.runCommand({
@@ -48,19 +52,29 @@ db.runCommand({
   ]
 });
 
-// Verify
-db.products_10M.getIndexes();
+// Separately authorized, one-shot inspection; this is not activation polling.
+const searchIndexes = db.products_10M.aggregate([
+  { $listSearchIndexes: { name: "idx_title_standard" } }
+]).toArray();
+const searchReady = searchIndexes.some(index =>
+  index.name === "idx_title_standard" &&
+  index.status === "READY" && index.queryable === true
+);
+if (!searchReady) {
+  throw new Error("Search index is not ready; do not issue the search query yet.");
+}
 ```
 
 Guidelines:
 
 - **Name the index descriptively** (`idx_<field>_<intent>`). You reference it in `$search` via `index: "<name>"`, so names matter.
-- **`dynamic: false` + explicit `fields`** — prevents every string field from being indexed. Don't enable `dynamic: true` on large collections.
+- **Static mappings + explicit `fields`** — `dynamic: true` is unsupported, not just a size recommendation. Missing or empty `mappings.fields` is invalid.
 - **One field → one mapping entry.** For multiple searchable fields, use a single index with multiple entries (see `fts-multifield-index`), not multiple indexes per field.
 - **Add custom analyzers only when needed** — prefix matching, hierarchical IDs, language-specific folding. See `fts-custom-analyzers` and `fts-path-hierarchy`.
-- **Build before bulk load** if possible, or build on a populated collection and allow time to catch up.
+- **Inspect search indexes with `$listSearchIndexes`, not `getIndexes()`**, which lists ordinary indexes. Creation can return before the search index is ready. Require `READY` **and** `queryable: true` on the intended named index.
+- **Mapping/analyzer changes** need a new named index and an explicit query cutover after readiness. Current management supports creation/listing and `dropIndexes` for deletion, not dedicated search-index update APIs. Deletion requires separate authorization and an exact owned target; do not drop an existing index merely to run an example.
 
 ## References
 
-- [Azure DocumentDB overview](https://learn.microsoft.com/azure/documentdb/overview)
-- [MQL compatibility](https://learn.microsoft.com/azure/documentdb/compatibility-query-language)
+- [Search-index creation and readiness](https://learn.microsoft.com/azure/documentdb/full-text-search-keyword#listing-and-inspecting-search-indexes)
+- [Preview limitations and lifecycle](https://learn.microsoft.com/azure/documentdb/limitations#full-text-search-limitations-preview)
