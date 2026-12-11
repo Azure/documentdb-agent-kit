@@ -22,7 +22,7 @@ Thanks for helping improve the documentdb-agent-kit!
 
 ## Documentation sources
 
-For Azure DocumentDB (with MongoDB compatibility), cite the relevant Microsoft Learn page. For the open-source engine, cite the DocumentDB project. Do not link to MongoDB vendor manuals, driver documentation or their mirrors. If there is no equivalent source, omit the citation rather than implying Microsoft documents or supports the behavior. Driver identifiers, connection-string schemes and required binary downloads are not documentation links.
+For Azure DocumentDB (with MongoDB compatibility), cite the relevant Microsoft Learn page. For the open-source engine, cite the DocumentDB project. Do not link to MongoDB vendor manuals, driver documentation or their mirrors. Before removing a citation, search for a verified Microsoft Learn or relevant official project replacement and check that it supports the same point. Label partial coverage explicitly. If no equivalent is found, omit the citation and note the gap in the PR description rather than implying Microsoft documents or supports the behavior. Driver identifiers, connection-string schemes and required binary downloads are not documentation links.
 
 ## PRs
 
