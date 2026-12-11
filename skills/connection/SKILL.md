@@ -58,13 +58,12 @@ exceeding `maxIdleTimeMS`.
 > **Python async note:** For new async Python code, use PyMongo's native
 > `AsyncMongoClient` (`from pymongo import AsyncMongoClient`). The async API
 > was introduced as a beta in PyMongo 4.9 and became stable in
-> [PyMongo 4.13](https://pymongo.readthedocs.io/en/stable/changelog.html#changes-in-version-4-13-0-2025-05-14).
+> PyMongo 4.13.
 > Choose a supported PyMongo release, 4.13 or later, for the stable async API
 > and check its Python runtime requirements. This describes upstream API
-> maturity, not an Azure DocumentDB-tested driver-version matrix.
-> [Motor was deprecated on May 14, 2026](https://motor.readthedocs.io/en/stable/),
-> with critical bug fixes available until May 14, 2027. Migrate existing Motor
-> applications using the [PyMongo Async migration guide](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/).
+> maturity, not a tested driver-version matrix for Azure DocumentDB (with MongoDB compatibility).
+> Motor was deprecated on May 14, 2026, with critical bug fixes available until May 14, 2027.
+> Migrate existing Motor applications to PyMongo's native `AsyncMongoClient`.
 
 **Connection accounting (MongoDB Node.js driver):** Each `MongoClient` has a
 pool per server in the discovered topology and opens up to two monitoring
@@ -152,6 +151,37 @@ az documentdb mongocluster firewall-rule list --subscription "$SUBSCRIPTION_ID" 
 - See [Azure CLI connection-string retrieval](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-cli#get-connection-strings),
   [firewall verification](https://learn.microsoft.com/en-us/azure/documentdb/how-to-configure-firewall#manage-firewall-rules-by-using-azure-cli),
   and [required management actions](https://learn.microsoft.com/en-us/azure/documentdb/how-to-connect-role-based-access-control#manage-azure-role-based-access-control).
+
+### Check the server version of an existing cluster
+
+For Azure DocumentDB (with MongoDB compatibility), `properties.serverVersion`
+is the **configured MongoDB compatibility version of one cluster**. It is not
+the version of the application's driver package or the build of the underlying
+open-source DocumentDB engine. Do not pin a driver to match this number.
+
+For a live lookup, first confirm the user wants the read and identify the
+application's target subscription ID, resource group, and cluster name.
+Use an Azure CLI identity signed in to the intended tenant
+with the [`Microsoft.DocumentDB/mongoClusters/read` management permission](https://learn.microsoft.com/azure/role-based-access-control/permissions/databases#microsoftdocumentdb)
+on that cluster; database credentials alone do not grant this access. With
+Azure CLI 2.75.0 or later and the `documentdb` extension installed, set the
+three variables below to the confirmed values and run this [read-only lookup](https://learn.microsoft.com/cli/azure/documentdb/mongocluster#az-documentdb-mongocluster-show):
+
+```bash
+az documentdb mongocluster show \
+  --subscription "${SUBSCRIPTION_ID:?}" --resource-group "${RESOURCE_GROUP:?}" \
+  --name "${CLUSTER_NAME:?}" --query 'properties.serverVersion' --output tsv
+```
+
+If the field is missing, the output is empty, or the read fails (including
+access denied), the version is **unknown**. Confirm the target with someone who
+can read it; do not substitute a template default or another cluster's version.
+
+For a successful lookup, use the [Microsoft Learn operator compatibility table](https://learn.microsoft.com/azure/documentdb/compatibility-query-language#operators).
+Match both the operator's **category and name** (for example, `$set` as a field
+update versus `$set` as an aggregation stage), then read the column for the
+returned version. If the row or version column is absent, the table does not
+establish support. A version match alone does not establish feature parity.
 
 ## Configuration Design
 

@@ -197,7 +197,7 @@ Now that subscription, RG, and location are fixed, ask for cluster-specific valu
 | Storage per shard (GiB) | **128** (prod default) / `32` (dev) | |
 | Shard count | `1` (sufficient up to TB scale) | |
 | High availability | **ZoneRedundantPreferred** (prod default) / `SameZone` / `Disabled` (dev) | Non-Disabled values require M30+ |
-| MongoDB server version | `8.0` | |
+| MongoDB server version | `8.0` | For an existing cluster, [read its configured version](../connection/SKILL.md#check-the-server-version-of-an-existing-cluster) rather than assuming this example applies. |
 | Public network access | Default `Enabled` with firewall rules | Or disable and attach Private Endpoint (see `documentdb-security`) |
 | Authentication modes | `NativeAuth` + `MicrosoftEntraID` | Turns on Microsoft Entra sign-in alongside the admin user. Bicep: `authConfig: { allowedModes: [...] }`; CLI: `--auth-allowed-modes`. See `documentdb-security` for adding Entra users. |
  

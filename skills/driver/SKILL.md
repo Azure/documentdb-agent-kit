@@ -10,6 +10,9 @@ For developers building or reviewing applications that use Azure DocumentDB, thi
 
 Start with [client reuse](driver-singleton-client.md) for client lifecycle changes, or [API input validation](driver-validate-api-inputs.md) for identifiers, counts, timestamps, and safe client-error responses. After applying the relevant rule, your application should share its client rather than recreate it per request, or validate supplied values before invoking a database write. For in-depth pool-size / timeout / retry tuning, see the `documentdb-connection` skill.
 
+The driver package version does not identify a cluster's server compatibility
+version. For a version-gated operator, [check the cluster setting and the operator table](../connection/SKILL.md#check-the-server-version-of-an-existing-cluster).
+
 ## Rules
 
 - [driver-singleton-client](driver-singleton-client.md) — Reuse `MongoClient` as a process-wide singleton; never create a new client per request.
