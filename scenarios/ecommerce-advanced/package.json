@@ -12,6 +12,6 @@
     "test": "npm run validate && npm run check-determinism"
   },
   "dependencies": {
-    "mongodb": "6.20.0"
+    "mongodb": "7.9.0"
   }
 }
